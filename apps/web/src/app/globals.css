@@ -137,3 +137,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Shared frame for the comparison-led home and product pages. */
+body{background:#f8f9f1}.site-header{border-top:0;background:#f8f9f1;border-bottom:1px solid #dce1d2}.site-header .brand{color:#2c4433;letter-spacing:-.07em}.site-header .brand-point{color:#9ba873}.site-header-inner{min-height:80px}.primary-navigation>a{font-size:.82rem;color:#788169}.primary-navigation>a[aria-current=page]{color:#2f4b35;border-bottom-color:#38573c}.city-control{color:#6b7a5a}.city-control select{color:#3b5237;font-size:.82rem}.main-content{padding-top:30px}.site-footer{border-color:#dce1d2;color:#748068}.site-footer a{color:#5d7050}
+@media(max-width:760px){.site-header-inner{min-height:0}.primary-navigation>a{font-size:.8rem}.main-content{padding-top:24px}}

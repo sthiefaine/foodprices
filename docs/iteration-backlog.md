@@ -30,14 +30,23 @@ Lire l’état Git avant de modifier. Préserver le travail de l’utilisateur, 
 - Fonctionnement en mémoire si le stockage est bloqué ou incompatible, JSON illisible signalé, versions futures préservées.
 - Synchronisation entre onglets, relecture avant mutation et focus maintenu après retrait.
 
+## Livré — Accueil centré sur les comparaisons SVG
+
+- Refonte de l’accueil : grande fiche Lay’s avec photos extraites de la référence et SVG directement interactif, mesures paquet/kilo et courbes/barres ; attribution et année non documentée visibles.
+- Quatre produits du quotidien aux identités vérifiées : Nutella, Coca-Cola, spaghetti Barilla et beurre Président. Sélection éditoriale, sans classement de ventes revendiqué.
+- Fiches locales avec comparaison SVG barres/points uniquement pour deux dates comparables du même produit, magasin et base, sans promotion. Un relevé seul ou une source indisponible ne génère aucune comparaison fictive.
+- Ville conservée dans les recherches et fiches ; contraste, commandes tactiles, valeurs en HTML et sources liées. Recherche déplacée après les comparaisons et navigation simplifiée.
+- La refonte de l’accueil demandée par l’utilisateur prend priorité sur l’export CSV, qui reste une tâche distincte.
+
 ## Prochains cycles prioritaires
 
 Les reprises automatiques du travail sont activées toutes les heures. Un cycle actif doit être terminé ou repris, sans lancer un travail concurrent sur les mêmes fichiers.
 
-1. Export des observations reçues en CSV, accompagné de leur lieu, date, base, promotion, source et limites de couverture. Protéger les textes contre l’interprétation en formules par les tableurs ; ne pas déduire d’unité inconnue.
-2. Comparaison ponctuelle de relevés réels : deux offres avec lieu, date, base, format connu/inconnu et conditions de promotion explicites. Aucune substitution ou garantie d’économie.
-3. Améliorer les noms/photos manquants et les erreurs des sources à partir de preuves disponibles, sans enrichissement imaginé ni multiplication inutile des appels.
-4. Revue d’usage mobile, clavier et réduction des animations sur les nouvelles fonctionnalités ; corriger les défauts concrets avant d’ajouter une option.
+1. Vérifier la couverture réelle des quatre produits dans les cinq villes et compléter la sélection avec des références documentées lorsque les relevés manquent, sans changer silencieusement le périmètre géographique.
+2. Export des observations reçues en CSV, accompagné de leur lieu, date, base, promotion, source et limites de couverture. Protéger les textes contre l’interprétation en formules par les tableurs ; ne pas déduire d’unité inconnue.
+3. Comparaison ponctuelle de relevés réels : deux offres avec lieu, date, base, format connu/inconnu et conditions de promotion explicites. Aucune substitution ou garantie d’économie.
+4. Améliorer les noms/photos manquants et les erreurs des sources à partir de preuves disponibles, sans enrichissement imaginé ni multiplication inutile des appels.
+5. Revue d’usage mobile, clavier et réduction des animations sur les nouvelles fonctionnalités ; corriger les défauts concrets avant d’ajouter une option.
 
 Mettre ce fichier à jour après chaque cycle. Quand les priorités sont terminées, rechercher une amélioration observable ou une anomalie réelle ; ne pas créer un commit artificiel pour remplir un cycle. Le suivi continu des drives et l’archive des conditionnements restent des chantiers distincts exigeant de vraies sources et une intégration opérationnelle.
 

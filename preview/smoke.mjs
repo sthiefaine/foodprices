@@ -6,7 +6,7 @@ const errors=[];
 const virtualConsole=new VirtualConsole();
 virtualConsole.on('jsdomError',error=>errors.push(error.message));
 virtualConsole.on('error',error=>errors.push(String(error)));
-const dom=new JSDOM(html,{url:'https://preview.foodprices.invalid/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole,beforeParse(window){window.scrollTo=()=>{};}});
+const dom=new JSDOM(html,{url:'https://preview.foodprices.invalid/',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole,beforeParse(window){window.scrollTo=()=>{};window.HTMLElement.prototype.scrollIntoView=()=>{};}});
 const {window}=dom;
 let checks=0;
 const text=()=>window.document.getElementById('root')?.textContent??'';
@@ -21,6 +21,12 @@ assert.ok(!text().includes('Vos courses, plus claires'));checks++;
 assert.ok(window.document.querySelector('a[href*="q=huile"]'));checks++;
 assert.ok(text().includes('Open Food Facts')&&text().includes('Open Prices'));checks++;
 assert.ok(window.document.querySelector('main'));checks++;
+const beforeSectionLink=window.location.hash;
+window.document.querySelector('a[href="#comparaisons-locales"]').click();
+await new Promise(resolve=>setTimeout(resolve,20));
+assert.equal(window.location.hash,beforeSectionLink);checks++;
+assert.equal(window.document.querySelectorAll('[data-home-product]').length,4);checks++;
+
 await route('/produits?ville=montpellier&q=avoine',()=>Boolean(window.document.querySelector('#catalogue-search'))&&text().includes('Chaque produit a son histoire.'),'catalogue filtré');
 assert.equal(window.document.querySelector('#catalogue-search').value,'avoine');checks++;
 assert.ok(text().includes('Flocons d’avoine'));checks++;
@@ -99,3 +105,5 @@ window.close();
 console.log(`${checks} vérifications DOM simulées réussies. Aucun navigateur ou appel réseau utilisé.`);
 await import('./history-smoke.mjs');
 await import('./saved-products-smoke.mjs');
+
+await import('./home-comparisons-smoke.mjs');

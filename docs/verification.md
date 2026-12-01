@@ -1,5 +1,13 @@
 # Vérification de foodprices
 
+## Accueil à comparaisons SVG — 1er décembre 2026
+
+- Accueil remanié autour d’une fiche graphique de la référence Lay’s et de quatre références quotidiennes vérifiées (Nutella, Coca-Cola, Barilla, Président). Aucun classement de ventes n’est revendiqué.
+- SVG interactifs sur l’accueil : paquet/kilo et courbes/barres pour la référence ; barres/points pour les observations locales. Les références historiques et les observations locales sont séparées. Les comparaisons locales nécessitent le même produit, lieu et base, des dates distinctes et des montants non contradictoires aux bornes, sans promotion. Aucun ancien prix au kilo n’est déduit du format actuel.
+- Validation : 164 tests unitaires, contrôles TypeScript web/DB/connecteurs/worker, build de production Next.js avec Webpack. Aperçu autonome : 63 contrôles de parcours, 39 de l’historique, 27 de Mes produits et 48 de l’accueil avec SSR/hydratation (fixtures isolées, aucun réseau).
+- Contrôle dans Chrome de l’aperçu : bureau, 390 px et 320 px sans débordement horizontal ; mesure et vue modifient le SVG ; changement Montpellier → Lille conservé dans les liens ; aucune erreur console observée. La source publique n’est pas consultée par cet aperçu ; les données réelles des quatre références ne sont donc pas déclarées vérifiées dans chaque ville.
+- Deux revues distinctes : intégrité des données/références et interface/accessibilité. Correction de la formulation géographique (rayon autour du centre de la ville, pas géolocalisation utilisateur). Aucun déploiement n’est surveillé ni déduit d’un push.
+
 ## Mes produits sans compte — 1er décembre 2026
 
 - Favoris sur les fiches et cartes réelles, maximum vingt identités (code, nom, marque, image OFF validée). Aucun prix, format ou relevé n’est mémorisé.

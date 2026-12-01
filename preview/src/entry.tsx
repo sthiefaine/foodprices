@@ -34,6 +34,18 @@ async function renderRoute(pathname: string,search: string): Promise<ReactNode> 
   return <section className="panel empty-state"><h1>Cette page nécessite la version serveur.</h1><a className="button button-primary" href="#/">Revenir à l’observatoire</a></section>;
 }
 function PreviewApp(){
+  useEffect(() => {
+    // Native section anchors must not be interpreted as routes by this hash-based preview.
+    const click = (event: MouseEvent) => {
+      const anchor = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+      const href = anchor?.getAttribute('href');
+      if (!href || href.startsWith('#/')) return;
+      const target = document.getElementById(href.slice(1));
+      if (target) { event.preventDefault(); target.scrollIntoView({ block: 'start' }); }
+    };
+    document.addEventListener('click', click);
+    return () => document.removeEventListener('click', click);
+  }, []);
   const [route,setRoute]=useState(getRoute);
   const [content,setContent]=useState<{node:ReactNode;route:string}>({node:<div className="panel">Chargement…</div>,route:''});
   useEffect(()=>{const handle=()=>{setRoute(getRoute());window.scrollTo(0,0);};window.addEventListener('hashchange',handle);return()=>window.removeEventListener('hashchange',handle);},[]);

@@ -6,8 +6,8 @@ import { Suspense, useEffect, type ReactNode } from 'react';
 import { DemoNotice, Icon } from './ui';
 
 const navigation = [
-  { href: '/explorer', label: 'Recherche' },
-  { href: '/changements', label: 'Fiches graphiques' },
+  { href: '/', label: 'Comparaisons' },
+  { href: '/explorer', label: 'Rechercher' },
   { href: '/mes-produits', label: 'Mes produits' },
 ];
 const zones = [['montpellier', 'Montpellier'], ['paris', 'Paris'], ['lyon', 'Lyon'], ['bordeaux', 'Bordeaux'], ['lille', 'Lille']];
@@ -54,7 +54,7 @@ function ShellContent({ children }: { children: ReactNode }) {
     router.push(`${pathname}?${next}`);
   }
   const hrefWithZone = (href: string) => `${href}?ville=${activeZone}`;
-  const isActive = (href: string) => (href === '/explorer' && pathname === '/') || pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) => pathname === href || (href !== '/' && pathname.startsWith(`${href}/`));
 
   return <div className="app-shell">
     <header className="site-header">
