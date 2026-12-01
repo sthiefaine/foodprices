@@ -54,6 +54,6 @@ export function EmptyState({ title, description }: { title: string; description:
   return <div className="empty-state"><span className="empty-state-icon"><Icon name="search" size={26}/></span><h3>{title}</h3><p>{description}</p></div>;
 }
 
-export function DemoNotice() {
-  return <div className="demo-notice" role="note"><Icon name="info" size={18}/><p><strong>Version de démonstration.</strong> Les prix et les courbes sont simulés pour explorer le site. Aucun magasin n’est encore qualifié.</p><span className="demo-notice-label">Données illustratives</span></div>;
+export function DemoNotice({ methodHref = '/methode' }: { methodHref?: string }) {
+  return <div className="demo-notice" role="note"><Icon name="info" size={18}/><p><strong>Démonstration.</strong> Prix, formats et courbes simulés.</p><a href={methodHref}>À propos des exemples</a></div>;
 }

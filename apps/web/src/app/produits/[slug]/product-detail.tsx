@@ -27,7 +27,7 @@ export function ProductDetail({ product }: { product: Product }) {
   const selectedOffer = offers.find(({ store }) => store.id === query.get('magasin')) ?? offers[0];
   const [period, setPeriod] = useState<3 | 6>(6);
   const [measure, setMeasure] = useState<'unit' | 'pack'>('unit');
-  const [regime, setRegime] = useState<PriceRegime>('regular');
+  const [regime, setRegime] = useState<PriceRegime>('payable');
   const history = useMemo(() => selectedOffer ? getProductHistory(product.id, selectedOffer.store.id) : [], [product.id, selectedOffer?.store.id]);
   const shownHistory = history.slice(-period);
   const points = shownHistory.flatMap((observation) => {
@@ -36,15 +36,15 @@ export function ProductDetail({ product }: { product: Product }) {
     const value = measure === 'unit' ? numericUnitPrice(product, observation, regime) : result.priceMinor / 100;
     return value == null ? [] : [{ date: observation.date, value }];
   });
-  const allPoints = history.flatMap((observation) => {
+  const unitPoints = shownHistory.flatMap((observation) => {
     const value = numericUnitPrice(product, observation, regime);
     return value == null ? [] : [{ date: observation.date, value }];
   });
   const validOffers = offers.filter(({ observation }) => comparablePrice(product, observation, regime).priceMinor !== null);
   const latest = selectedOffer?.observation;
   const latestValue = latest ? comparablePrice(product, latest, regime).priceMinor : null;
-  const firstPoint = allPoints[0];
-  const lastPoint = allPoints.at(-1);
+  const firstPoint = unitPoints[0];
+  const lastPoint = unitPoints.at(-1);
   const evolution = firstPoint && lastPoint && firstPoint.value > 0 ? Number(calculatePercentageChange(firstPoint.value, lastPoint.value)) : null;
   const ingredients = product.commodityIds.flatMap((id) => { const item = getCommodity(id); return item ? [item] : []; });
   const related = products.filter((candidate) => !candidate.mdd && candidate.category === product.category && candidate.id !== product.id).slice(0, 3);
@@ -67,9 +67,9 @@ export function ProductDetail({ product }: { product: Product }) {
         <h1 className={styles.title}>{product.name}</h1>
         <p className={styles.format}>{product.packLabel}</p>
         <p className="muted">{product.mdd ? 'Marque de distributeur · à comparer comme un équivalent.' : 'Marque nationale · variante et code-barres à qualifier.'}</p>
-        <div className={styles.heroActions}><Link className="button button-primary" href={`/comparer?ville=${cityId}&produit=${product.slug}`}><Icon name="compare" size={18} />Comparer les magasins</Link><a className="button button-secondary" href="#ingredients"><Icon name="ingredients" size={18} />Voir les ingrédients</a></div>
+        <div className={styles.heroActions}><Link className="button button-primary" href={`/comparer?ville=${cityId}&produit=${product.slug}`}><Icon name="compare" size={18} />Comparer les magasins</Link><a className="button button-secondary" href="#ingredients"><Icon name="ingredients" size={18} />Indicateurs des ingrédients</a></div>
       </div>
-      <aside className={styles.heroPrice}><span>Prix illustratif sélectionné</span><strong>{displayPrice(latestValue)}</strong><span>{displayUnitPrice(product, latest, regime)}</span>{selectedOffer && <small>{selectedOffer.store.name}<br />{selectedOffer.store.commune} · {channelLabel(selectedOffer.store.channel)}</small>}</aside>
+      <aside className={styles.heroPrice}><span>Prix simulé · {regime === 'payable' ? 'à payer' : 'hors promotion'}</span><strong>{displayPrice(latestValue)}</strong><span>{displayUnitPrice(product, latest, regime)}</span>{selectedOffer && <small>{selectedOffer.store.name}<br />{selectedOffer.store.commune} · {channelLabel(selectedOffer.store.channel)}<br />{latest ? dateLabel(latest.date) : 'Date absente'}</small>}</aside>
     </section>
 
     <div className={styles.localNotice} role="note"><Icon name="info" size={18} /><p>Prix, disponibilité et historique simulés. Le conditionnement et les liens d’ingrédients sont des candidats à vérifier. Aucun relevé marchand réel n’est publié sur cette fiche.</p></div>
@@ -77,7 +77,7 @@ export function ProductDetail({ product }: { product: Product }) {
     <div className="stats-grid">
       <StatCard label="Prix du conditionnement" value={displayPrice(latestValue)} detail={regime === 'regular' ? 'Prix ordinaire dans l’exemple' : 'Paiement immédiat dans l’exemple'} icon="basket" />
       <StatCard label="Prix unitaire" value={displayUnitPrice(product, latest, regime)} detail={product.quantityBasis === 'DRAINED' ? 'Calcul sur le poids égoutté' : 'Calcul sur le contenu documenté'} icon="scales" />
-      <StatCard label="Évolution illustrative" value={<span className={evolution != null && evolution > 0 ? 'negative' : 'positive'}>{changeLabel(evolution)}</span>} detail="Sur les points valides de l’exemple" icon="chart" />
+      <StatCard label="Évolution du prix unitaire" value={<span className={evolution != null && evolution > 0 ? 'negative' : 'positive'}>{changeLabel(evolution)}</span>} detail={`Exemple simulé · ${period} derniers mois`} icon="chart" />
       <StatCard label={`Offres dans la zone ${city.label}`} value={`${validOffers.length} / ${offers.length}`} detail="Disponibilités simulées · magasins candidats" icon="store" />
     </div>
 

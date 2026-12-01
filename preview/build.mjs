@@ -8,6 +8,7 @@ const result=await build({
   platform:'browser',format:'iife',target:['es2022'],jsx:'automatic',tsconfig:'tsconfig.base.json',
   define:{'process.env.NODE_ENV':'"production"'},
   plugins:[{name:'preview-next-navigation',setup(api){
+    api.onResolve({filter:/recent-prices$/},()=>({path:path.join(root,'preview/src/recent-prices.tsx')}));
     api.onResolve({filter:/^next\/link$/},()=>({path:path.join(root,'preview/src/link.tsx')}));
     api.onResolve({filter:/^next\/navigation$/},()=>({path:path.join(root,'preview/src/navigation.tsx')}));
   }}]

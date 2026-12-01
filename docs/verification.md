@@ -1,5 +1,19 @@
 # Vérification de la première version
 
+## Refonte grand public et données ouvertes — 1er décembre 2026
+
+Cinq vagues de trois agents ont couvert l’usage consommateur, la conception, l’implémentation, la revue et la contre-revue. Il s’agit d’évaluations simulées et de contrôles du code, pas d’entretiens avec des consommateurs réels.
+
+- Accueil raccourci : recherche, ville et trois raccourcis illustrés au premier écran ; compteurs internes retirés.
+- Navigation mobile visible, textes utiles plus lisibles, animations brèves et mouvement réduit respecté.
+- Nouveau parcours `/explorer` et `/explorer/[code]` : fiches OFF et relevés Open Prices, sans repli sur les fixtures.
+- Corrections des revues : identité du magasin liée au prix, rayon géographique robuste aux erreurs numériques, codes cohérents entre lecteur et route, quantité actuelle séparée du format historique, contexte conservé après erreur et focus contrasté.
+- Corrections du parcours de démonstration : prix à payer cohérent entre accueil/fiches/comparateur et évolution calculée sur la période choisie.
+
+Validation : 116 tests dans huit fichiers, 39 contrôles DOM simulés, TypeScript et build Next.js de production réussis. Vérification réelle dans Chrome : accueil de bureau, écrans de 390 et 320 px sans débordement horizontal, recherche par code-barres vers une fiche avec photo et composition OFF, puis consultation de relevés datés et localisés à Montpellier. Le lien du relevé Open Prices `368035` a été ouvert et sa date, son magasin et son prix vérifiés. Une erreur d’hydratation SVG observée a été corrigée en utilisant un seul texte dans `title` ; aucun nouvel échec d’hydratation après rechargement et navigation.
+
+La consultation publique est active dans le code ; le comparateur de panier, les séries amont et les changements de format historiques restent illustratifs. Les alertes et la surveillance continue des drives ne sont pas activées. Les prix au kilo ne sont jamais reconstruits depuis la quantité actuelle d’une fiche. Les photos et les métadonnées manquantes restent signalées.
+
 ## Mise à jour du 1er décembre 2026
 
 Le code est publié sur la branche `main` de `sthiefaine/foodprices`. Une copie de travail propre a permis une installation complète depuis npm, puis la génération Prisma, les 98 tests, tous les contrôles TypeScript et le build Next.js avec Turbopack. Ces contrôles ont réussi sans réutiliser les liens de dépendances de la première vérification.

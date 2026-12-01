@@ -1,0 +1,6 @@
+.summary{display:flex;justify-content:space-between;gap:1rem;margin-bottom:.75rem}
+.summary>div{display:grid;gap:.15rem}
+.summary>div:last-child{text-align:right}
+.summary span,.summary time{font-size:.875rem;color:#536975}
+.summary strong{font-size:1.125rem;color:#173c42;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.axis{display:none}.summary strong{font-size:1rem}}
