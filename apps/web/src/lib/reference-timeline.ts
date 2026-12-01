@@ -4,7 +4,7 @@
  * invent one. Amounts shown in the source are already rounded; no hidden precision is implied.
  */
 export const referenceTimelineMeta = Object.freeze({
-  status: 'EXEMPLE PÉDAGOGIQUE — transcription de l’illustration fournie',
+  status: 'ÉTUDE HISTORIQUE PUBLIÉE — transcription de l’illustration source',
   source: 'Illustration Le Web Grande Conso / a3distrib fournie au début du projet',
   year: null,
   yearNote: 'Année non documentée dans la référence fournie.',

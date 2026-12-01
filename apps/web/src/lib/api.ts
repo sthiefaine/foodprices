@@ -188,8 +188,8 @@ export function apiFailure(error: unknown, requestId = randomUUID()): Response {
 
 export function assertDemoMode(): void {
   const mode = getDataMode();
-  if (mode === 'live') throw new ApiError(503, 'LIVE_DATA_NOT_READY', 'Le repository réel et les connecteurs ne sont pas encore qualifiés. Aucune donnée simulée n’est servie en mode réel.');
   if (mode === 'unsupported') throw new ApiError(503, 'INVALID_DATA_MODE', 'Le mode de données configuré n’est pas pris en charge.');
+  if (mode !== 'demo') throw new ApiError(503, 'LIVE_DATA_NOT_READY', 'Ces anciennes API synthétiques ne sont pas reliées aux sources publiques. Consultez les fiches et relevés Open Food Facts / Open Prices sur le site. Aucune donnée simulée n’est servie en mode réel.');
 }
 
 export async function apiGet(handler: (requestId: string) => Response | Promise<Response>): Promise<Response> {

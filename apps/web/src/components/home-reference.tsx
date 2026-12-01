@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import Link from 'next/link';
 import { referenceTimeline, referenceFinalComparison as comparison, referenceMetricValue } from '@/lib/reference-timeline';
 import styles from './home-reference.module.css';
+import { ComparisonCard } from './comparison-card';
 
 const decimal = (n: number) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 const percent = (n: number) => `${n > 0 ? '+' : '−'}${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(Math.abs(n))} %`;
@@ -15,7 +16,7 @@ function ReferencePack({ old }: { old: boolean }) {
 }
 
 export function HomeReference({ city }: { city: string }) {
-  const [measure, setMeasure] = useState<'paquet' | 'kilo'>('paquet');
+  const [measure, setMeasure] = useState<'paquet' | 'kilo'>('kilo');
   const [view, setView] = useState<'courbes' | 'barres'>('courbes');
   const id = useId();
   const metric = measure === 'kilo' ? 'unit' : 'package';
@@ -27,22 +28,11 @@ export function HomeReference({ city }: { city: string }) {
   const x = (day: number) => 38 + day / 182 * 510;
   const y = (v: number) => 206 - v / max * 166;
   const line = (pack: 'old' | 'new') => referenceTimeline.flatMap(p => { const v = referenceMetricValue(p, pack, metric); return v === null ? [] : [`${x(p.dayOffset)},${y(v)}`]; }).join(' ');
-  return <section className={styles.feature} aria-labelledby={`${id}-heading`}>
-    <div className={styles.story}>
-      <p className={styles.kicker}><span />À LA LOUPE · CHIPS LAY’S</p>
-      <h2 id={`${id}-heading`}>Moins de chips.<br />Plus cher au kilo.</h2>
-      <p className={styles.deck}>Deux formats d’un même produit.<br />Le changement se lit en un coup d’œil.</p>
-      <div className={styles.packs}><div><ReferencePack old /><span>Ancien format</span><strong>130 g</strong></div><span className={styles.arrow} aria-hidden="true">→</span><div><ReferencePack old={false} /><span>Nouveau format</span><strong>120 g</strong></div></div>
-      <div className={styles.takeaway}><strong>{percent(comparison.unitChange)}</strong><span>au kilo entre les deux formats<br />au 30 novembre dans l’illustration</span></div>
-    </div>
-    <div className={styles.graphic}>
-      <div className={styles.graphicTop}><span>LE PRIX SOUS LA LOUPE</span><span className={styles.referenceBadge}>Référence historique</span></div>
-      <div className={styles.controls}>
-        <fieldset><legend className="sr-only">Mesure du graphique de référence</legend>{(['paquet', 'kilo'] as const).map(value => <button key={value} type="button" aria-pressed={measure === value} onClick={() => setMeasure(value)}>{value === 'paquet' ? 'Prix du paquet' : 'Prix au kilo'}</button>)}</fieldset>
-        <fieldset className={styles.views}><legend className="sr-only">Vue du graphique de référence</legend>{(['courbes', 'barres'] as const).map(value => <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>{value === 'courbes' ? 'Courbes' : 'Barres'}</button>)}</fieldset>
-      </div>
-      <figure className={styles.chart}>
-        <div className={styles.legend}><span><i />130 g</span><span><i />120 g</span><span>{unit}</span></div>
+  const href = `/changements?ville=${city}&vue=${view}&mesure=${measure}`;
+  return <ComparisonCard title="Chips Lay’s au four" href={href} eyebrow="Formats 130 g → 120 g" badge="ÉTUDE PUBLIÉE · FRANCE" tone="yellow" photo={<div className={styles.packs}><ReferencePack old /><ReferencePack old={false} /></div>} footer={<><Link prefetch={false} href={href}>Voir la fiche →</Link><details className={styles.sources}><summary>Source et limites</summary><p>Le Web Grande Conso / a3distrib · prix moyens France transcrits depuis l’illustration source, aucun prix local actuel. Année et promotions non documentées. €/kg calculés uniquement avec les poids 130 g et 120 g indiqués dans cette illustration. Les photos sont des extraits de cette même source.</p><a href={source} target="_blank" rel="noopener noreferrer">Source et photos ↗</a></details></>}>
+    <div className={styles.controls}><fieldset><legend className="sr-only">Mesure du graphique de référence</legend>{(['kilo', 'paquet'] as const).map(value => <button key={value} type="button" aria-pressed={measure === value} onClick={() => setMeasure(value)}>{value === 'kilo' ? '€/kg' : 'Paquet'}</button>)}</fieldset><fieldset><legend className="sr-only">Vue du graphique de référence</legend>{(['courbes', 'barres'] as const).map(value => <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>{value === 'courbes' ? 'Courbes' : 'Barres'}</button>)}</fieldset></div>
+    <figure className={styles.chart}>
+      <div className={styles.legend}><span><i />130 g</span><span><i />120 g</span><span>{unit}</span></div>
         <svg data-home-reference data-view={view} data-measure={measure} viewBox="0 0 600 252" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
           <title id={`${id}-title`}>{`Lay’s · ${view} · ${unit}`}</title><desc id={`${id}-desc`}>{`Transcription de l’illustration Le Web Grande Conso. Au 30 novembre, ancien format : ${decimal(old)} ${unit}, nouveau format : ${decimal(current)} ${unit}. Année non documentée. Prix moyens France, aucun prix local actuel.`}</desc>
           {[0, 1, 2, 3].map(tick => <g key={tick}><line x1="38" x2="563" y1={206 - tick / 3 * 166} y2={206 - tick / 3 * 166} stroke="#d7d4ca" strokeDasharray={tick ? '3 6' : undefined} /><text x="28" y={211 - tick / 3 * 166} textAnchor="end" fontSize="12" fill="#65645b">{decimal(max * tick / 3)}</text></g>)}
@@ -57,9 +47,8 @@ export function HomeReference({ city }: { city: string }) {
             <text x="193" y="232" textAnchor="middle" fontSize="14" fill="#306458">130 g</text><text x="407" y="232" textAnchor="middle" fontSize="14" fill="#b13d24">120 g</text>
           </>}
         </svg>
-        <figcaption className={styles.readout} aria-live="polite" aria-atomic="true"><div><span>130 g · 30 novembre</span><strong>{decimal(old)} <small>{unit}</small></strong></div><span className={styles.readoutArrow} aria-hidden="true">→</span><div><span>120 g · 30 novembre</span><strong>{decimal(current)} <small>{unit}</small></strong></div><span className={styles.difference}>{percent(measure === 'kilo' ? comparison.unitChange : comparison.packageChange)}</span></figcaption>
-      </figure>
-      <div className={styles.source}><p>Illustration Le Web Grande Conso / a3distrib · prix moyens France. Année et promotions non documentées. Transcription pédagogique, aucun relevé local actuel. Prix au kilo calculés avec les poids indiqués dans l’illustration.</p><div><a href={source} target="_blank" rel="noopener noreferrer">Source et photos ↗</a><Link prefetch={false} href={`/changements?ville=${city}&vue=${view}&mesure=${measure}`}>La fiche complète →</Link></div></div>
-    </div>
-  </section>;
+      <figcaption className={styles.readout} aria-live="polite" aria-atomic="true"><div><span>130 g</span><strong>{decimal(old)} <small>{unit}</small></strong></div><div><span>120 g</span><strong>{decimal(current)} <small>{unit}</small></strong></div><span className={styles.difference}>{percent(measure === 'kilo' ? comparison.unitChange : comparison.packageChange)}</span></figcaption>
+    </figure>
+    <p className={styles.note}>30 novembre · année non documentée dans l’étude.</p>
+  </ComparisonCard>;
 }

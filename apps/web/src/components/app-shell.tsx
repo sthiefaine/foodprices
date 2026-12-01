@@ -78,7 +78,7 @@ function ShellContent({ children }: { children: ReactNode }) {
       </main>
       <footer className="site-footer">
         <div className="footer-source"><strong>foodprices</strong><span>Fiches : Open Food Facts · Photos CC BY-SA · Relevés : Open Prices.</span><Link prefetch={false} href={hrefWithZone('/methode')}>Sources et méthode</Link></div>
-        <details className="footer-examples"><summary>Exemples et outils</summary><nav aria-label="Exemples simulés"><Link prefetch={false} href={hrefWithZone('/produits')}>Catalogue de démonstration</Link><Link prefetch={false} href={hrefWithZone('/comparer')}>Comparateur de démonstration</Link><Link prefetch={false} href={hrefWithZone('/matieres-premieres')}>Ingrédients de démonstration</Link><Link prefetch={false} href={hrefWithZone('/admin')}>Administration</Link></nav></details>
+
       </footer>
     </div>
   </div>;

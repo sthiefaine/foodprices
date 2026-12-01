@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: "1"
-      DATA_MODE: demo
+      DATA_MODE: real
       COLLECTION_ENABLED: "false"
       SCHEDULER_ENABLED: "false"
     steps:

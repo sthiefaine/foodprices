@@ -1,5 +1,13 @@
 # Vérification de foodprices
 
+## Cartes compactes, €/kg et mode réel — 1er décembre 2026
+
+- Grille de composants réutilisables (3/2/1 colonnes), mesure initiale kg pour les solides et L pour les boissons, variantes paquet et bases inconnues explicites. Les liens, le partage et les réessais conservent une base vide sans repli trompeur vers des prix au paquet.
+- Mode réel par défaut dans le runtime, Docker, Compose et CI. Le layout ne masque plus les pages publiques. Proxy Next.js : anciennes routes synthétiques redirigées hors démo explicite en conservant la ville ; API synthétiques et écritures refusées. Les collecteurs restent désactivés.
+- Validation Node 24 : 185 tests unitaires réussis, tous les contrôles TypeScript, build Next.js de production avec Webpack et proxy découvert. 221 contrôles DOM/hydratation (63 parcours, 59 historique, 27 favoris, 72 accueil) : bases par défaut, changement de base, absence de conversion implicite, géométrie SVG, ville/groupe et source.
+- HTTP en production locale et `DATA_MODE=real` : accueil/explorateur 200, santé 200 ; anciennes pages 307 vers l’explorateur avec ville ; API de fixtures 503 et mutations administratives 503. Le statut de santé ne certifie pas la disponibilité des sources externes ni une collecte marchande.
+- Chrome sur le site Next local : trois colonnes de cartes, recadrage des deux photos source corrigé et vérifié, kg initial, bouton paquet fonctionnel, aucun débordement à 390 et 320 px et aucune erreur console observée. La source de prix était momentanément indisponible lors du contrôle ; aucun prix n’a été inventé pour remplir les cartes. Aucun déploiement n’est surveillé.
+
 ## Accueil à comparaisons SVG — 1er décembre 2026
 
 - Accueil remanié autour d’une fiche graphique de la référence Lay’s et de quatre références quotidiennes vérifiées (Nutella, Coca-Cola, Barilla, Président). Aucun classement de ventes n’est revendiqué.

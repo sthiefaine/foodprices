@@ -4,7 +4,8 @@ import { getObservedPriceHistory, getPublicProduct } from './open-data';
 import type { ObservedPrice, PublicProduct, SearchResult } from './open-data-types';
 import { groupPriceHistory } from './price-history';
 
-export interface HomeSelection { code: string; category: string; label: string }
+export type HomeComparisonBasis = ObservedPrice['pricePer'];
+export interface HomeSelection { code: string; category: string; label: string; defaultBasis: 'kg' | 'L' }
 
 /** Identity references only: amounts, photos and current formats always come from live readers.
  * Nutella: https://openfoodfacts.github.io/documentation/docs/Product-Opener/v2/products/get-product-by-code/
@@ -13,21 +14,33 @@ export interface HomeSelection { code: string; category: string; label: string }
  * Président: https://www.auchan.fr/president-beurre-gastronomique-doux-82-mg/pr-C1590127
  */
 export const homeSelections: readonly HomeSelection[] = [
-  { code: '3017620422003', category: 'Pâte à tartiner', label: 'Nutella' },
-  { code: '5449000000996', category: 'Boisson', label: 'Coca-Cola original' },
-  { code: '8076800195057', category: 'Pâtes', label: 'Spaghetti n°5 Barilla' },
-  { code: '3228020470161', category: 'Beurre', label: 'Beurre doux Président' },
+  { code: '3017620422003', category: 'Pâte à tartiner', label: 'Nutella', defaultBasis: 'kg' },
+  { code: '5449000000996', category: 'Boisson', label: 'Coca-Cola original', defaultBasis: 'L' },
+  { code: '8076800195057', category: 'Pâtes', label: 'Spaghetti n°5 Barilla', defaultBasis: 'kg' },
+  { code: '3228020470161', category: 'Beurre', label: 'Beurre doux Président', defaultBasis: 'kg' },
 ];
 
-export interface HomeComparisonCard extends HomeSelection {
-  product: PublicProduct | null;
-  productStatus: SearchResult<PublicProduct>['status'];
-  historyStatus: SearchResult<ObservedPrice>['status'];
+export interface HomeComparisonVariant {
+  basis: HomeComparisonBasis;
   state: 'comparison' | 'single' | 'empty';
   first: ObservedPrice | null;
   last: ObservedPrice | null;
   groupKey: string | null;
   changePercent: number | null;
+  receivedCount: number;
+}
+
+export interface HomeComparisonCard extends HomeSelection {
+  product: PublicProduct | null;
+  productStatus: SearchResult<PublicProduct>['status'];
+  historyStatus: SearchResult<ObservedPrice>['status'];
+  /** Root values mirror the default declared basis, never a package-price fallback. */
+  state: HomeComparisonVariant['state'];
+  first: ObservedPrice | null;
+  last: ObservedPrice | null;
+  groupKey: string | null;
+  changePercent: number | null;
+  byBasis: Record<HomeComparisonBasis, HomeComparisonVariant>;
   coverage: { checkedAt: string; since?: string; partial: boolean; rejectedCount: number; receivedCount: number };
 }
 
@@ -41,8 +54,7 @@ function usable(price: ObservedPrice, code: string): boolean {
  * A pair of past observations is not a continuous trend or a format history.
  * Undocumented promotional terms cannot establish comparable offers.
  */
-export function buildHomeComparison(selection: HomeSelection, productResult: SearchResult<PublicProduct>, historyResult: SearchResult<ObservedPrice>): HomeComparisonCard {
-  const observations = historyResult.items.filter(price => usable(price, selection.code));
+function comparisonVariant(observations: ObservedPrice[], basis: HomeComparisonBasis): HomeComparisonVariant {
   const groups = groupPriceHistory(observations);
   const group = groups.filter(item => !item.discount && item.changePercent !== null).sort((a, b) =>
     b.observations.at(-1)!.date.localeCompare(a.observations.at(-1)!.date) || b.observations.length - a.observations.length || a.key.localeCompare(b.key)
@@ -50,15 +62,35 @@ export function buildHomeComparison(selection: HomeSelection, productResult: Sea
   const latest = [...observations].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0] ?? null;
   const singleGroup = latest ? groups.find(item => item.observations.some(price => price.id === latest.id)) : undefined;
   return {
-    ...selection,
-    product: productResult.items.find(product => product.code === selection.code) ?? null,
-    productStatus: productResult.status,
-    historyStatus: historyResult.status,
+    basis,
     state: group ? 'comparison' : latest ? 'single' : 'empty',
     first: group?.observations[0] ?? null,
     last: group?.observations.at(-1) ?? latest,
     groupKey: group?.key ?? singleGroup?.key ?? null,
     changePercent: group?.changePercent ?? null,
+    receivedCount: observations.length,
+  };
+}
+
+export function buildHomeComparison(selection: HomeSelection, productResult: SearchResult<PublicProduct>, historyResult: SearchResult<ObservedPrice>): HomeComparisonCard {
+  const observations = historyResult.items.filter(price => usable(price, selection.code));
+  // Each view uses only its explicitly declared source basis. In particular,
+  // today's quantity must never turn a historical package amount into €/kg or €/L.
+  const byBasis = Object.fromEntries((['pack', 'kg', 'L', 'unknown'] as const).map(basis => [
+    basis, comparisonVariant(observations.filter(price => price.pricePer === basis), basis),
+  ])) as Record<HomeComparisonBasis, HomeComparisonVariant>;
+  const selected = byBasis[selection.defaultBasis];
+  return {
+    ...selection,
+    product: productResult.items.find(product => product.code === selection.code) ?? null,
+    productStatus: productResult.status,
+    historyStatus: historyResult.status,
+    state: selected.state,
+    first: selected.first,
+    last: selected.last,
+    groupKey: selected.groupKey,
+    changePercent: selected.changePercent,
+    byBasis,
     coverage: {
       checkedAt: historyResult.checkedAt,
       since: historyResult.since,

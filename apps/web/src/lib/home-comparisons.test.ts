@@ -7,7 +7,7 @@ const NOW = Date.parse('2026-12-01T10:00:00Z');
 const result = <T>(items: T[], patch: Partial<SearchResult<T>> = {}): SearchResult<T> => ({ status: 'ok', items, source: 'openprices', checkedAt: new Date(NOW).toISOString(), hasMore: false, ...patch });
 // Test prices are isolated fixtures, never a fallback for real source failures.
 const price = (id: number, patch: Partial<ObservedPrice> = {}): ObservedPrice => ({
-  id, productCode: selection.code, priceMinor: 200, currency: 'EUR', date: '2026-10-01', pricePer: 'pack',
+  id, productCode: selection.code, priceMinor: 200, currency: 'EUR', date: '2026-10-01', pricePer: 'kg',
   location: { id: 8, name: 'Magasin test', city: 'Paris', lat: 48.85, lon: 2.35 },
   sourceUrl: `https://prices.openfoodfacts.org/prices/${id}`, proofUrl: null, discount: false, discountKnown: true, ...patch,
 });
@@ -21,14 +21,14 @@ describe('honest homepage product comparisons', () => {
     const actual = card([last, first]);
     expect(actual).toMatchObject({ state: 'comparison', first, last, changePercent: 25, product, coverage: { receivedCount: 2 } });
     expect(actual.groupKey).toBeTruthy();
-    expect(actual.last!.pricePer).toBe('pack');
+    expect(actual.last!.pricePer).toBe('kg');
     expect(actual).not.toHaveProperty('historicalQuantity');
   });
 
   it('never pairs different stores, bases or products', () => {
     const actual = card([price(1), price(2, { date: '2026-11-01', location: { ...price(1).location, id: 9 } }),
-      price(3, { date: '2026-11-02', pricePer: 'kg' }), price(4, { date: '2026-11-03', productCode: '5449000000996' })]);
-    expect(actual).toMatchObject({ state: 'single', first: null, last: { id: 3 }, changePercent: null, coverage: { receivedCount: 3, rejectedCount: 1 } });
+      price(3, { date: '2026-11-02', pricePer: 'pack' }), price(4, { date: '2026-11-03', productCode: '5449000000996' })]);
+    expect(actual).toMatchObject({ state: 'single', first: null, last: { id: 2 }, changePercent: null, coverage: { receivedCount: 3, rejectedCount: 1 } });
   });
 
   it('requires distinct dates and unambiguous amounts at both endpoints', () => {
@@ -45,9 +45,10 @@ describe('honest homepage product comparisons', () => {
     expect(card([price(1), price(2, { discount: true, date: '2026-11-01' })]).state).toBe('single');
   });
 
-  it('retains a single amount with an unknown basis without deriving a kilo price', () => {
+  it('retains an unknown-basis amount separately without substituting it into the kilo view', () => {
     const actual = card([price(1, { pricePer: 'unknown' })]);
-    expect(actual).toMatchObject({ state: 'single', last: { pricePer: 'unknown', priceMinor: 200 }, first: null, changePercent: null });
+    expect(actual).toMatchObject({ state: 'empty', last: null, first: null, changePercent: null });
+    expect(actual.byBasis.unknown).toMatchObject({ state: 'single', last: { pricePer: 'unknown', priceMinor: 200 }, first: null, changePercent: null, receivedCount: 1 });
   });
 
   it('prefers a valid non-promotional pair over a newer promotional observation', () => {
@@ -68,6 +69,41 @@ describe('honest homepage product comparisons', () => {
     expect(buildHomeComparison(selection, result([]), result([]))).toMatchObject({ state: 'empty', first: null, last: null, changePercent: null });
     expect(buildHomeComparison(selection, result([ { ...product, code: '5449000000996' } ]), result([])).product).toBeNull();
     expect(buildHomeComparison(selection, result([]), result([], { hasMore: true })).coverage.partial).toBe(true);
+  });
+
+  it('defaults solids to declared kilo prices and Coca-Cola to declared litre prices', () => {
+    expect(homeSelections.map(item => item.defaultBasis)).toEqual(['kg', 'L', 'kg', 'kg']);
+    const cola = homeSelections[1]!;
+    const actual = buildHomeComparison(cola, result([]), result([
+      price(1, { productCode: cola.code, pricePer: 'pack' }),
+      price(2, { productCode: cola.code, pricePer: 'L' }),
+      price(3, { productCode: cola.code, pricePer: 'L', date: '2026-11-01', priceMinor: 220 }),
+    ]));
+    expect(actual).toMatchObject({ defaultBasis: 'L', state: 'comparison', first: { id: 2, pricePer: 'L' }, last: { id: 3, pricePer: 'L' } });
+    expect(actual.byBasis.pack).toMatchObject({ state: 'single', first: null, last: { id: 1 }, receivedCount: 1 });
+    expect(actual.byBasis.kg).toMatchObject({ state: 'empty', first: null, last: null, receivedCount: 0 });
+  });
+
+  it('does not silently fall back to package prices even with a current product quantity', () => {
+    const actual = card([price(1, { pricePer: 'pack' }), price(2, { pricePer: 'pack', date: '2026-11-01', priceMinor: 250 })]);
+    expect(actual).toMatchObject({ state: 'empty', first: null, last: null, changePercent: null, coverage: { receivedCount: 2 } });
+    expect(actual.byBasis.pack).toMatchObject({ state: 'comparison', first: { id: 1, priceMinor: 200 }, last: { id: 2, priceMinor: 250 }, changePercent: 25 });
+    expect(actual.byBasis.kg).toMatchObject({ state: 'empty', receivedCount: 0 });
+    expect(actual.product!.quantityLabel).toBe(product.quantityLabel);
+  });
+
+  it('builds every declared-basis view independently without mixing endpoint units', () => {
+    const rows = [price(1), price(2, { pricePer: 'pack', date: '2026-11-01' }),
+      price(3, { pricePer: 'unknown' }), price(4, { pricePer: 'L', date: '2026-11-02' })];
+    const actual = card(rows);
+    for (const [basis, variant] of Object.entries(actual.byBasis)) {
+      expect(variant.state).toBe('single');
+      expect(variant.last!.pricePer).toBe(basis);
+      expect(variant.first).toBeNull();
+      expect(variant.changePercent).toBeNull();
+      expect(variant.receivedCount).toBe(1);
+    }
+    expect(rows.map(row => row.id)).toEqual([1, 2, 3, 4]);
   });
 
   it('does not turn malformed amounts or dates into a fallback single price', () => {

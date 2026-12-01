@@ -5,7 +5,7 @@ export const formatExample = Object.freeze({
   oldPriceMinor: 149, newPriceMinor: 161,
   source: 'Le Web Grande Conso / Éditions Dauvers · a3distrib by NielsenIQ',
   sourceUrl: 'https://www.olivierdauvers.fr/2026/11/30/vers-le-retour-de-la-shrinkflation-lexemple-de-lays/',
-  status: 'EXEMPLE PÉDAGOGIQUE — illustration historique, aucun prix local actuel',
+  status: 'ÉTUDE HISTORIQUE PUBLIÉE — illustration transcrite, aucun prix local actuel',
 });
 export const exampleValues = referenceFinalComparison;
 export const decimal = (value: number, digits = 2) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
@@ -17,9 +17,9 @@ export function escapeGraphicXml(value: string) {
 export type GraphicView = 'courbes' | 'barres' | 'formats';
 export type GraphicMeasure = 'paquet' | 'kilo';
 export interface GraphicOptions { view: GraphicView; measure: GraphicMeasure; showDistribution: boolean }
-export const defaultGraphicOptions: GraphicOptions = { view: 'courbes', measure: 'paquet', showDistribution: true };
+export const defaultGraphicOptions: GraphicOptions = { view: 'courbes', measure: 'kilo', showDistribution: false };
 export function parseGraphicOptions(params: { vue?: string; mesure?: string; diffusion?: string }): GraphicOptions {
-  return { view: params.vue === 'barres' || params.vue === 'formats' ? params.vue : 'courbes', measure: params.mesure === 'kilo' ? 'kilo' : 'paquet', showDistribution: params.diffusion !== 'non' };
+  return { view: params.vue === 'barres' || params.vue === 'formats' ? params.vue : 'courbes', measure: params.mesure === 'paquet' ? 'paquet' : 'kilo', showDistribution: params.diffusion === 'oui' };
 }
 
 export interface GraphicNode {

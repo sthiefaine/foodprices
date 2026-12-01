@@ -19,7 +19,7 @@ const observations = [
 ];
 const props = { observations, name: 'Produit de test', code, city: 'montpellier', cityLabel: 'Montpellier', checkedAt: '2026-12-01T10:00:00Z', hasMore: true, since: '2025-12-01' };
 const compiled = await build({
-  absWorkingDir: root, stdin: { contents: `import {hydrateRoot} from 'react-dom/client';import {renderToString} from 'react-dom/server';import {createElement} from 'react';import {ObservedPriceHistory} from './apps/web/src/components/observed-price-history';const data=${JSON.stringify(props)};const node=createElement(ObservedPriceHistory,location.search.includes('testCase=unknown')?{...data,observations:data.observations.filter(item=>item.pricePer==='unknown')}:data);const root=document.getElementById('root');root.innerHTML=renderToString(node);hydrateRoot(root,node,{onRecoverableError(error){console.error(error.message);}});`, resolveDir: root, sourcefile: 'history-smoke-entry.tsx' },
+  absWorkingDir: root, stdin: { contents: `import {hydrateRoot} from 'react-dom/client';import {renderToString} from 'react-dom/server';import {createElement} from 'react';import {ObservedPriceHistory} from './apps/web/src/components/observed-price-history';const data=${JSON.stringify(props)};const query=new URLSearchParams(location.search);const testCase=query.get('testCase');const node=createElement(ObservedPriceHistory,{...data,initialBasis:query.get('base')||undefined,initialGroup:query.get('groupe')||undefined,observations:testCase==='unknown'?data.observations.filter(item=>item.pricePer==='unknown'):testCase==='packOnly'?data.observations.filter(item=>item.pricePer==='pack'):data.observations});const root=document.getElementById('root');root.innerHTML=renderToString(node);hydrateRoot(root,node,{onRecoverableError(error){console.error(error.message);}});`, resolveDir: root, sourcefile: 'history-smoke-entry.tsx' },
   bundle: true, write: false, outfile: 'history-smoke.js', format: 'iife', platform: 'browser', jsx: 'automatic', tsconfig: 'tsconfig.base.json',
   loader: { '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' },
 });
@@ -37,6 +37,9 @@ const button = label => [...doc.querySelectorAll('button')].find(item => item.te
 const select = () => doc.querySelector('select');
 async function choose(predicate) { const option = [...select().options].find(item => predicate(item.textContent)); assert.ok(option); checks++; select().value = option.value; select().dispatchEvent(new window.Event('change', { bubbles: true })); await until(() => select().value === option.value && new URL(window.location.href).searchParams.get('groupe') === option.value, 'sélection du groupe et conservation URL'); }
 await until(() => Boolean(select()), 'rendu du sélecteur');
+assert.ok(select().selectedOptions[0].textContent.includes('€/kg')); checks++;
+assert.equal(doc.querySelectorAll('svg [role="button"]').length, 2); checks++;
+await choose(text => text.includes('Magasin A') && text.includes('paquet') && text.includes('sans promotion'));
 assert.equal(doc.querySelectorAll('svg [role="button"]').length, 3); checks++;
 assert.ok(doc.body.textContent.includes('+20 %')); checks++;
 button('Barres').click();
@@ -47,6 +50,7 @@ const firstPoint = doc.querySelector('svg [role="button"]');
 firstPoint.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 await until(() => firstPoint.getAttribute('aria-pressed') === 'true', 'sélection clavier du point');
 assert.equal(new URL(window.location.href).searchParams.get('releve'), '1'); checks++;
+assert.equal(new URL(window.location.href).searchParams.get('base'), 'pack'); checks++;
 assert.ok(doc.querySelector('a[href="https://prices.openfoodfacts.org/prices/1"]')); checks++;
 button('3 mois').click();
 await until(() => button('3 mois').getAttribute('aria-pressed') === 'true', 'période tactile');
@@ -66,6 +70,7 @@ assert.ok(!doc.body.textContent.includes('Écart des montants observés')); chec
 await choose(text => text.includes('€/kg'));
 await until(() => doc.querySelector('svg title')?.textContent?.includes('€/kg'), 'base unitaire distincte');
 assert.equal(doc.querySelectorAll('svg [role="button"]').length, 2); checks++;
+assert.equal(new URL(window.location.href).searchParams.get('base'), 'kg'); checks++;
 await choose(text => text.includes('paquet') && text.includes('promotion signalée') && !text.includes('sans promotion'));
 await until(() => doc.body.textContent.includes('ne forment pas une série'), 'promotions non comparables');
 assert.equal(doc.querySelectorAll('svg path').length, 0); checks++;
@@ -84,7 +89,36 @@ assert.ok(rawDoc.body.textContent.includes('Présence d’une promotion non rens
 await new Promise(resolve => setTimeout(resolve, 20));
 [...rawDoc.querySelectorAll('button')].find(item => item.textContent === 'Partager cette fiche').click();
 await until(() => Boolean(rawDoc.querySelector('input[aria-label="Lien à copier"]')), 'partage de la fiche sans graphique');
-assert.deepEqual(errors, []);
 raw.window.close();
+const missing = render(`https://foodprices.test/explorer/${code}?ville=montpellier&testCase=packOnly&base=kg`);
+const missingDoc = missing.window.document;
+await until(() => missingDoc.body.textContent.includes('Aucun relevé sur cette base'), 'pas de prix kilo déduit des seuls paquets');
+assert.equal(missingDoc.querySelectorAll('svg').length, 0); checks++;
+assert.equal([...missingDoc.querySelectorAll('strong')].filter(item => !item.closest('details')).length, 0); checks++;
+assert.ok(missingDoc.querySelectorAll('tbody tr').length > 0); checks++;
+assert.equal(missingDoc.querySelector('select').selectedOptions[0].disabled, true); checks++;
+await new Promise(resolve => setTimeout(resolve, 20));
+[...missingDoc.querySelectorAll('button')].find(item => item.textContent === 'Partager cette fiche').click();
+await until(() => Boolean(missingDoc.querySelector('input[aria-label="Lien à copier"]')), 'partage de la base kilo vide');
+assert.equal(new URL(missingDoc.querySelector('input').value).searchParams.get('base'), 'kg'); checks++;
+const missingSelect = missingDoc.querySelector('select');
+const packOption = [...missingSelect.options].find(item => item.textContent.includes('sans promotion'));
+missingSelect.value = packOption.value;
+missingSelect.dispatchEvent(new missing.window.Event('change', { bubbles: true }));
+await until(() => missingDoc.querySelectorAll('svg [role="button"]').length > 0, 'sélection explicite du paquet depuis la base vide');
+assert.equal(new URL(missing.window.location.href).searchParams.get('base'), 'pack'); checks++;
+missing.window.close();
+const packKey = JSON.stringify([code, 'openprices:1', 'pack', false]);
+const mismatch = render(`https://foodprices.test/explorer/${code}?ville=montpellier&base=kg&groupe=${encodeURIComponent(packKey)}`);
+await until(() => mismatch.window.document.querySelector('svg title')?.textContent.includes('€/kg'), 'groupe paquet incompatible ignoré en base kilo');
+assert.ok(mismatch.window.document.querySelector('select').selectedOptions[0].textContent.includes('€/kg')); checks++;
+mismatch.window.close();
+const unknown = render(`https://foodprices.test/explorer/${code}?ville=montpellier&base=unknown`);
+const unknownDoc = unknown.window.document;
+await until(() => [...unknownDoc.querySelectorAll('strong')].some(item => !item.closest('details') && item.textContent.includes('0,50')), 'base inconnue explicite ne montre que son propre dernier montant');
+assert.equal(unknownDoc.querySelectorAll('svg').length, 0); checks++;
+assert.ok(unknownDoc.body.textContent.includes('Présence d’une promotion non renseignée')); checks++;
+unknown.window.close();
+assert.deepEqual(errors, []);
 for (const channel of channels) { channel.port1.close(); channel.port2.close(); }
 console.log(`${checks} vérifications DOM et hydratation de l’historique réussies (données de test, aucun réseau).`);

@@ -43,8 +43,9 @@ describe('API input boundaries', () => {
 });
 
 describe('honest demo and authorization gates', () => {
-  it('defaults to demo without silently accepting unknown modes', () => {
-    expect(getDataMode({})).toBe('demo');
+  it('defaults to real public reads without silently accepting unknown modes', () => {
+    expect(getDataMode({})).toBe('real');
+    expect(getDataMode({ DATA_MODE: 'real' })).toBe('real');
     expect(getDataMode({ DATA_MODE: 'live' })).toBe('live');
     expect(getDataMode({ DATA_MODE: 'LIVE' })).toBe('unsupported');
   });
@@ -57,8 +58,8 @@ describe('honest demo and authorization gates', () => {
     expect(body).toMatchObject({ isDemo: true, meta: { isDemo: true, qualifiedStoreCount: 0, liveSourceCount: 0 } });
     expect(body.meta.requestId).toBe(response.headers.get('X-Request-ID'));
   });
-  it('refuses requested live mode before the data handler executes', async () => {
-    vi.stubEnv('DATA_MODE', 'live');
+  it.each(['real', 'live', undefined])('refuses synthetic data before the handler executes in mode %s', async mode => {
+    vi.stubEnv('DATA_MODE', mode);
     const handler = vi.fn(id => apiSuccess({ prices: observations }, id));
     const response = await apiGet(handler);
     expect(response.status).toBe(503);

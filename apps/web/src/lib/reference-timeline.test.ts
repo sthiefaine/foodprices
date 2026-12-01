@@ -53,7 +53,7 @@ describe('reference image transcription', () => {
   });
 
   it('carries source, uncertainty and unknown promotion status without manufacturing observations', () => {
-    expect(referenceTimelineMeta.status).toContain('PÉDAGOGIQUE');
+    expect(referenceTimelineMeta.status).toContain('HISTORIQUE PUBLIÉE');
     expect(referenceTimelineMeta.source).toContain('Illustration');
     expect(referenceTimelineMeta.yearNote).toContain('Année non documentée');
     expect(referenceTimelineMeta.priceScope).toContain('Prix moyens France');

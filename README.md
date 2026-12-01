@@ -17,7 +17,7 @@ pnpm db:generate
 pnpm dev
 ```
 
-Ouvrir l’adresse locale affichée par Next.js. Garder `DATA_MODE=demo` : ce paramètre protège les anciens parcours et API de démonstration. Le catalogue public dispose de lecteurs séparés, sans PostgreSQL ni secret. `DATA_MODE=live` reste réservé au futur repository marchand qualifié et bloque encore le site ; il ne faut pas l’utiliser pour activer le catalogue public.
+Ouvrir l’adresse locale affichée par Next.js. `DATA_MODE=real` est le mode par défaut : le site consulte les sources publiques Open Food Facts / Open Prices sans PostgreSQL ni secret. `live` reste accepté comme alias de lecture publique. Les anciens écrans synthétiques redirigent vers le catalogue réel en conservant la ville ; leurs API répondent 503 avant de lire les fixtures. `DATA_MODE=demo` est réservé aux vérifications explicites des anciens parcours étiquetés. La collecte marchande reste désactivée.
 
 ```sh
 pnpm test
@@ -59,7 +59,7 @@ Les photos publiques sont chargées par URL HTTPS depuis le domaine validé `ima
 
 ## Déploiement Coolify
 
-Pour publier le web dans Coolify, utiliser le dépôt `git@github.com:sthiefaine/foodprices.git`, la branche `main`, le mode **Docker Compose** et le fichier `/compose.demo.yaml`. Cette configuration lance uniquement le web, avec `DATA_MODE=demo` pour les exemples historiques, et permet la consultation des API publiques au moment des visites. Elle ne demande ni base de données ni collecteur actif. Le volume des futurs médias est monté en lecture seule. La route de santé est `/health/ready` sur le port interne `3000`.
+Pour publier le web dans Coolify, utiliser le dépôt `git@github.com:sthiefaine/foodprices.git`, la branche `main`, le mode **Docker Compose** et le fichier `/compose.demo.yaml`. Cette configuration lance uniquement le web, avec `DATA_MODE=real` pour le site public, et permet la consultation des API publiques au moment des visites. Elle ne demande ni base de données ni collecteur actif. Le volume des futurs médias est monté en lecture seule. La route de santé est `/health/ready` sur le port interne `3000`.
 
 Le fichier `compose.yaml` reste la configuration de la future pile PostgreSQL/worker ; il exige ses secrets et la qualification des intégrations. Ne pas l'utiliser comme raccourci pour activer des prix réels.
 

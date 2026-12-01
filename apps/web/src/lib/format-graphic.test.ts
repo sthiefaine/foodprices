@@ -24,7 +24,7 @@ describe('pedagogical reference infographic integrity', () => {
   it('exports the active view and measure, preserving provenance and year uncertainty', () => {
     const svg = formatExampleSvg('2026-12-01T14:00:00Z', { view: 'barres', measure: 'kilo', showDistribution: false });
     expect(svg).toContain('Barres · Prix au kilo');
-    expect(svg).toContain('EXEMPLE PÉDAGOGIQUE');
+    expect(svg).toContain('ÉTUDE HISTORIQUE PUBLIÉE');
     expect(svg).toContain('Aucun prix local actuel');
     expect(svg).toContain('année non indiquée');
     expect(svg).toContain('Le Web Grande Conso');

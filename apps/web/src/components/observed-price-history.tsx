@@ -8,7 +8,7 @@ import styles from './observed-price-history.module.css';
 
 type Period = '3m' | '6m' | '1a';
 type HistoryView = 'points' | 'barres';
-type Props = { observations: ObservedPrice[]; name: string; code: string; city: string; cityLabel: string; checkedAt: string; initialGroup?: string; initialPeriod?: string; initialObservation?: string; initialView?: HistoryView; hasMore: boolean; since?: string };
+type Props = { observations: ObservedPrice[]; name: string; code: string; city: string; cityLabel: string; checkedAt: string; initialGroup?: string; initialBasis?: ObservedPrice['pricePer']; initialPeriod?: string; initialObservation?: string; initialView?: HistoryView; hasMore: boolean; since?: string };
 const DEFAULT_WIDTH = 760, HEIGHT = 300, LEFT = 65, RIGHT = 24, TOP = 35, BOTTOM = 53;
 const periodLabels: Record<Period, string> = { '3m': '3 mois', '6m': '6 mois', '1a': '1 an' };
 const shortDate = (date: string) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
@@ -18,9 +18,11 @@ function amount(price: ObservedPrice) { return `${euro(price.priceMinor)}${price
 function unitLabel(basis: ObservedPrice['pricePer']) { return basis === 'kg' ? 'Prix déclaré (€/kg)' : basis === 'L' ? 'Prix déclaré (€/L)' : 'Prix du paquet (€)'; }
 function promotionLabel(discount: boolean) { return discount ? 'Promotions signalées · conditions non documentées' : 'Sans promotion signalée'; }
 
-export function ObservedPriceHistory({ observations, name, code, city, cityLabel, checkedAt, initialGroup, initialPeriod, initialObservation, initialView, hasMore, since }: Props) {
+export function ObservedPriceHistory({ observations, name, code, city, cityLabel, checkedAt, initialGroup, initialBasis, initialPeriod, initialObservation, initialView, hasMore, since }: Props) {
   const groups = groupPriceHistory(observations);
-  const defaultGroup = groups.find(group => group.key === initialGroup) ?? [...groups].sort((a, b) => b.observations.length - a.observations.length || b.observations.at(-1)!.date.localeCompare(a.observations.at(-1)!.date))[0];
+  const [basis, setBasis] = useState(initialBasis);
+  const basisGroups = groups.filter(group => !basis || group.pricePer === basis);
+  const defaultGroup = basisGroups.find(group => group.key === initialGroup) ?? [...basisGroups].sort((a, b) => Number(b.pricePer === 'kg') - Number(a.pricePer === 'kg') || b.observations.length - a.observations.length || b.observations.at(-1)!.date.localeCompare(a.observations.at(-1)!.date))[0];
   const [groupKey, setGroupKey] = useState(defaultGroup?.key ?? '');
   const [period, setPeriod] = useState<Period>(initialPeriod === '3m' || initialPeriod === '6m' ? initialPeriod : '1a');
   const [selectedId, setSelectedId] = useState<number | null>(initialObservation && /^\d+$/.test(initialObservation) ? Number(initialObservation) : null);
@@ -31,8 +33,8 @@ export function ObservedPriceHistory({ observations, name, code, city, cityLabel
   const svgRef = useRef<SVGSVGElement>(null);
   const plotContainerRef = useRef<HTMLDivElement>(null);
   const id = useId().replaceAll(':', '');
-  const group = groups.find(item => item.key === groupKey) ?? defaultGroup;
-  const latestObservation = [...observations].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0];
+  const group = basisGroups.find(item => item.key === groupKey) ?? defaultGroup;
+  const latestObservation = observations.filter(price => !basis || price.pricePer === basis).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0];
   const cutoff = new Date(checkedAt);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - (period === '3m' ? 3 : period === '6m' ? 6 : 12));
   const cutoffDate = cutoff.toISOString().slice(0, 10);
@@ -86,6 +88,8 @@ export function ObservedPriceHistory({ observations, name, code, city, cityLabel
     const url = new URL(window.location.href);
     url.searchParams.set('ville', city);
     if (nextGroup) url.searchParams.set('groupe', nextGroup); else url.searchParams.delete('groupe');
+    const nextBasis = groups.find(item => item.key === nextGroup)?.pricePer ?? basis;
+    if (nextBasis) url.searchParams.set('base', nextBasis); else url.searchParams.delete('base');
     url.searchParams.set('periode', nextPeriod);
     url.searchParams.set('vue', nextView);
     if (nextObservation != null) url.searchParams.set('releve', String(nextObservation)); else url.searchParams.delete('releve');
@@ -129,8 +133,8 @@ export function ObservedPriceHistory({ observations, name, code, city, cityLabel
   }
 
   return <div className={styles.history}>
-    {group && <div className={styles.controls}>
-      <label className={styles.groupControl}><span>Magasin et type de relevé</span><select value={group.key} onChange={event => { setGroupKey(event.target.value); setSelectedId(null); keepContext(event.target.value, period, null); }}>{groups.map(item => <option key={item.key} value={item.key}>{item.location.name}{item.location.city ? ` · ${item.location.city}` : ''} · {item.pricePer === 'pack' ? 'paquet' : item.pricePer === 'kg' ? '€/kg' : '€/L'} · {item.discount ? 'promotion signalée' : 'sans promotion signalée'}</option>)}</select></label>
+    {groups.length > 0 && <div className={styles.controls}>
+      <label className={styles.groupControl}><span>Magasin et type de relevé</span><select value={group?.key ?? ''} onChange={event => { const nextGroup = groups.find(item => item.key === event.target.value); setGroupKey(event.target.value); setBasis(nextGroup?.pricePer ?? basis); setSelectedId(null); keepContext(event.target.value, period, null); }}>{!group && <option value="" disabled>{basis ? `${priceBasis(basis)} · aucun groupe disponible` : 'Choisir un groupe'}</option>}{groups.map(item => <option key={item.key} value={item.key}>{item.location.name}{item.location.city ? ` · ${item.location.city}` : ''} · {item.pricePer === 'pack' ? 'paquet' : item.pricePer === 'kg' ? '€/kg' : '€/L'} · {item.discount ? 'promotion signalée' : 'sans promotion signalée'}</option>)}</select></label>
       <fieldset className={styles.periods}><legend>Période</legend>{(['3m', '6m', '1a'] as const).map(value => <button key={value} type="button" aria-pressed={period === value} onClick={() => { setPeriod(value); setSelectedId(null); keepContext(groupKey, value, null); }}>{periodLabels[value]}</button>)}</fieldset>
     </div>}
     {group && first && last ? <>
@@ -162,7 +166,7 @@ export function ObservedPriceHistory({ observations, name, code, city, cityLabel
         <div><span>Dernier relevé reçu · {observedDate(latestObservation.date)}</span><strong>{amount(latestObservation)}</strong><p>{priceBasis(latestObservation.pricePer)}</p><p>{latestObservation.location.name}{latestObservation.location.city ? ` · ${latestObservation.location.city}` : ''}</p><p>{latestObservation.discountKnown === false ? 'Présence d’une promotion non renseignée' : latestObservation.discount ? 'Promotion signalée · conditions non documentées' : 'Sans promotion signalée'}</p></div>
         <div className={styles.selectedLinks}><a href={latestObservation.sourceUrl} target="_blank" rel="noopener noreferrer">Voir le relevé ↗</a>{latestObservation.proofUrl && <a href={latestObservation.proofUrl} target="_blank" rel="noopener noreferrer">Preuve associée ↗</a>}</div>
       </div>}
-      <p className={styles.note}>La base du prix ou la présence d’une promotion n’est pas précisée. Ces montants ne sont pas regroupés dans un graphique.</p>
+      {latestObservation ? <p className={styles.note}>La base du prix ou la présence d’une promotion n’est pas précisée. Ces montants ne sont pas regroupés dans un graphique.</p> : <div className={styles.empty}><h3>Aucun relevé sur cette base</h3><p>{basis ? `${priceBasis(basis)} : aucun montant reçu sur cette base dans la sélection consultée.` : 'Aucun montant reçu dans la sélection consultée.'} Les relevés sur les autres bases restent dans le tableau ci-dessous ; choisissez un autre groupe pour les afficher.</p></div>}
       <div className={styles.actions}><button type="button" onClick={share}>Partager cette fiche</button></div>
     </>}
     {sharedUrl && <label className={styles.shareField}><span>Lien de cette vue</span><input aria-label="Lien à copier" readOnly value={sharedUrl} onFocus={event => event.target.select()} /></label>}

@@ -7,7 +7,7 @@ import styles from '@/components/format-graphic.module.css';
 
 export const metadata: Metadata = {
   title: 'Fiches graphiques · Prix et formats',
-  description: 'Lire les changements de quantité, de prix du paquet et de prix au kilo. Exemple pédagogique séparé des relevés locaux.',
+  description: 'Lire les changements de quantité, de prix du paquet et de prix au kilo. Étude historique publiée, distincte des relevés locaux.',
 };
 
 export default async function ChangesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

@@ -38,9 +38,16 @@ Lire l’état Git avant de modifier. Préserver le travail de l’utilisateur, 
 - Ville conservée dans les recherches et fiches ; contraste, commandes tactiles, valeurs en HTML et sources liées. Recherche déplacée après les comparaisons et navigation simplifiée.
 - La refonte de l’accueil demandée par l’utilisateur prend priorité sur l’export CSV, qui reste une tâche distincte.
 
+## Livré — Cartes compactes et site réel par défaut
+
+- Composant `ComparisonCard` réutilisable : cartes en trois colonnes sur grand écran, deux sur tablette et une sur mobile. La fiche historique occupe désormais une carte ; recherche et en-tête raccourcis.
+- Prix au kilo par défaut pour les solides, au litre pour les boissons ; vues paquet/base inconnue explicites. Les variantes ne mélangent jamais les bases et ne déduisent pas un prix ancien avec le format actuel. L’unité reste dans l’URL, le partage et le réessai, même sans groupe compatible.
+- `DATA_MODE=real` par défaut, layout public ouvert aux lecteurs OFF/Open Prices, anciennes pages synthétiques redirigées hors mode démo explicite. API synthétiques et mutations restent refusées. Aucune collecte, aucun suivi continu ni magasin qualifié n’est annoncé.
+- Navigation et méthode recentrées sur le site public. Les menus de démonstration sont retirés ; le dossier Lay’s est identifié comme étude historique publiée avec ses limites et sa source.
+
 ## Prochains cycles prioritaires
 
-Les reprises automatiques du travail sont activées toutes les heures. Un cycle actif doit être terminé ou repris, sans lancer un travail concurrent sur les mêmes fichiers.
+Un cycle actif doit être terminé ou repris, sans lancer un travail concurrent sur les mêmes fichiers.
 
 1. Vérifier la couverture réelle des quatre produits dans les cinq villes et compléter la sélection avec des références documentées lorsque les relevés manquent, sans changer silencieusement le périmètre géographique.
 2. Export des observations reçues en CSV, accompagné de leur lieu, date, base, promotion, source et limites de couverture. Protéger les textes contre l’interprétation en formules par les tableurs ; ne pas déduire d’unité inconnue.
@@ -50,4 +57,4 @@ Les reprises automatiques du travail sont activées toutes les heures. Un cycle 
 
 Mettre ce fichier à jour après chaque cycle. Quand les priorités sont terminées, rechercher une amélioration observable ou une anomalie réelle ; ne pas créer un commit artificiel pour remplir un cycle. Le suivi continu des drives et l’archive des conditionnements restent des chantiers distincts exigeant de vraies sources et une intégration opérationnelle.
 
-Ne pas changer aveuglément `DATA_MODE=demo` : ce mode protège les anciens parcours synthétiques et les routes OFF/Open Prices y sont déjà actives. La garde globale du layout doit être traitée avant toute migration de mode.
+Le site public utilise `DATA_MODE=real` par défaut. Les fixtures de développement restent accessibles uniquement par sélection explicite du mode démo ; elles ne doivent jamais alimenter les lecteurs OFF/Open Prices ni servir de repli aux pannes de source.

@@ -57,7 +57,7 @@ services:
         condition: service_completed_successfully
     environment:
       NODE_ENV: production
-      DATA_MODE: ${DATA_MODE:-demo}
+      DATA_MODE: ${DATA_MODE:-real}
       APP_URL: ${APP_URL:-http://localhost:3000}
       DATABASE_URL_WEB: ${DATABASE_URL_WEB:?Renseigner DATABASE_URL_WEB}
       MEDIA_ROOT: /data/foodprices/media

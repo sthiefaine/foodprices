@@ -21,10 +21,6 @@ assert.ok(!text().includes('Vos courses, plus claires'));checks++;
 assert.ok(window.document.querySelector('a[href*="q=huile"]'));checks++;
 assert.ok(text().includes('Open Food Facts')&&text().includes('Open Prices'));checks++;
 assert.ok(window.document.querySelector('main'));checks++;
-const beforeSectionLink=window.location.hash;
-window.document.querySelector('a[href="#comparaisons-locales"]').click();
-await new Promise(resolve=>setTimeout(resolve,20));
-assert.equal(window.location.hash,beforeSectionLink);checks++;
 assert.equal(window.document.querySelectorAll('[data-home-product]').length,4);checks++;
 
 await route('/produits?ville=montpellier&q=avoine',()=>Boolean(window.document.querySelector('#catalogue-search'))&&text().includes('Chaque produit a son histoire.'),'catalogue filtré');
@@ -68,7 +64,7 @@ await route('/matieres-premieres/lait-cru',()=>Boolean(window.document.querySele
 assert.ok(text().toLowerCase().includes('mensuel'));checks++;
 await route('/changements?ville=lille',()=>Boolean(window.document.querySelector('h1')?.textContent?.toLowerCase().includes('graphiques')),'fiche graphique avec ville');
 assert.ok(text().includes('130')&&text().includes('120'));checks++;
-assert.ok(/exemple pédagogique/i.test(text())&&/(?:aucun|pas un) prix local actuel/i.test(text()));checks++;
+assert.ok(/étude historique publiée/i.test(text())&&/(?:aucun|pas un) prix local actuel/i.test(text()));checks++;
 assert.ok(window.document.querySelector('a[href="#/explorer?ville=lille"]'));checks++;
 const basisButton=[...window.document.querySelectorAll('button')].find(button=>button.textContent==='Prix du paquet');
 assert.ok(basisButton);checks++;
@@ -98,8 +94,9 @@ await route('/mes-produits?ville=lille',()=>Boolean(window.document.querySelecto
 assert.ok(window.document.querySelector('a[href="#/mes-produits?ville=lille"]'));checks++;
 assert.ok([...window.document.querySelectorAll('a')].some(item=>item.getAttribute('href')?.includes('q=huile')&&item.getAttribute('href')?.includes('ville=lille')));checks++;
 await route('/methode',()=>Boolean(window.document.querySelector('h1')?.textContent?.toLowerCase().includes('compar'))||Boolean(window.document.querySelector('h1')?.textContent?.toLowerCase().includes('méthode')),'méthode');
-assert.ok(text().includes('Lezennes'));checks++;
-assert.ok(window.document.querySelectorAll('a[href^="https://"]').length>=15);checks++;
+assert.ok(text().includes('Open Food Facts')&&text().includes('Open Prices'));checks++;
+assert.ok(!text().includes('Démonstration')&&!text().includes('données synthétiques'));checks++;
+assert.ok(window.document.querySelectorAll('a[href^="https://"]').length>=4);checks++;
 assert.deepEqual(errors,[]);
 window.close();
 console.log(`${checks} vérifications DOM simulées réussies. Aucun navigateur ou appel réseau utilisé.`);

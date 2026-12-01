@@ -10,7 +10,7 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      DATA_MODE: demo
+      DATA_MODE: real
       PORT: "3000"
       HOSTNAME: "0.0.0.0"
       COLLECTION_ENABLED: "false"

@@ -20,6 +20,13 @@ export default async function PublicProductPage({ params, searchParams }: { para
   const [{ code }, query] = await Promise.all([params, searchParams]);
   if (!/^(?:\d{8}|\d{12,14})$/.test(code)) notFound();
   const city = cities.find(item => item.id === first(query.ville)) ?? cities[0]!;
+  const requestedBasis = first(query.base);
+  const basis = requestedBasis === 'kg' || requestedBasis === 'L' || requestedBasis === 'pack' || requestedBasis === 'unknown' ? requestedBasis : undefined;
+  const retryQuery = new URLSearchParams({ ville: city.id, ...(basis ? { base: basis } : {}) });
+  for (const key of ['groupe', 'periode', 'releve', 'vue'] as const) {
+    const value = first(query[key]);
+    if (value) retryQuery.set(key, value);
+  }
   const [productResult, priceResult] = await Promise.all([getPublicProduct(code), getObservedPriceHistory(code, city.id)]);
   const product = productResult.items.find(item => item.code === code);
   const name = product?.name || `Produit ${code}`;
@@ -38,8 +45,8 @@ export default async function PublicProductPage({ params, searchParams }: { para
     </header>
     <section className={styles.historySection} aria-labelledby="price-history-title">
       <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>LES PRIX CONTRIBUÉS</p><h2 id="price-history-title">L’historique, magasin par magasin.</h2></div><p>Autour de {city.label} · 20 km</p></div>
-      {priceResult.status !== 'ok' && !priceResult.items.length ? <div className={styles.empty} role="status"><h3>{priceResult.status === 'rate-limited' ? 'Consultation momentanément limitée' : 'Les relevés ne répondent pas'}</h3><p>Réessayez plus tard pour consulter les observations de ce produit.</p><Link prefetch={false} href={`/explorer/${code}?ville=${city.id}`}>Réessayer</Link></div>
-        : priceResult.items.length ? <ObservedPriceHistory key={[code, city.id, first(query.groupe), first(query.periode), first(query.releve), first(query.vue) === 'barres' ? 'barres' : 'points'].join(':')} observations={priceResult.items} name={name} code={code} city={city.id} cityLabel={city.label} checkedAt={priceResult.checkedAt} initialGroup={first(query.groupe)} initialPeriod={first(query.periode)} initialObservation={first(query.releve)} initialView={first(query.vue) === 'barres' ? 'barres' : 'points'} hasMore={priceResult.hasMore} since={priceResult.since} />
+      {priceResult.status !== 'ok' && !priceResult.items.length ? <div className={styles.empty} role="status"><h3>{priceResult.status === 'rate-limited' ? 'Consultation momentanément limitée' : 'Les relevés ne répondent pas'}</h3><p>Réessayez plus tard pour consulter les observations de ce produit.</p><Link prefetch={false} href={`/explorer/${code}?${retryQuery}`}>Réessayer</Link></div>
+        : priceResult.items.length ? <ObservedPriceHistory key={[code, city.id, basis, first(query.groupe), first(query.periode), first(query.releve), first(query.vue) === 'barres' ? 'barres' : 'points'].join(':')} observations={priceResult.items} name={name} code={code} city={city.id} cityLabel={city.label} checkedAt={priceResult.checkedAt} initialGroup={first(query.groupe)} initialBasis={basis} initialPeriod={first(query.periode)} initialObservation={first(query.releve)} initialView={first(query.vue) === 'barres' ? 'barres' : 'points'} hasMore={priceResult.hasMore} since={priceResult.since} />
           : <div className={styles.empty}><h3>Aucun relevé local reçu</h3><p>La sélection reçue ne contient pas de prix exploitable pour ce produit. Cela ne renseigne pas sa disponibilité en magasin.</p><Link prefetch={false} href={explorerHref(city.id)}>Voir les relevés des autres produits</Link></div>}
     </section>
     <div className={styles.supporting}>

@@ -12,7 +12,7 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @foodprices/db generate
 RUN mkdir -p apps/web/public
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV DATA_MODE=demo
+ENV DATA_MODE=real
 RUN pnpm --filter @foodprices/web build
 
 FROM base AS operations

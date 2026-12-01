@@ -1,9 +1,9 @@
-export type DataMode = 'demo' | 'live' | 'unsupported';
+export type DataMode = 'demo' | 'real' | 'live' | 'unsupported';
 
-/** A requested live mode must never silently fall back to synthetic observations. */
+/** Public OFF/Open Prices reads are the default. Demo fixtures require explicit opt-in. */
 export function getDataMode(environment: { DATA_MODE?: string } = { DATA_MODE: process.env.DATA_MODE }): DataMode {
-  const value = environment.DATA_MODE ?? 'demo';
-  return value === 'demo' || value === 'live' ? value : 'unsupported';
+  const value = environment.DATA_MODE ?? 'real';
+  return value === 'demo' || value === 'real' || value === 'live' ? value : 'unsupported';
 }
 
 export function isRealDataReady(): false {
