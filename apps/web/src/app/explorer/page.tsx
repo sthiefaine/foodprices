@@ -19,14 +19,12 @@ const first = (value: string | string[] | undefined) => Array.isArray(value) ? v
 
 function ProviderState({ status, empty, city, query, hasMore }: { hasMore: boolean; status: SearchResult<unknown>['status']; empty: boolean; city: CitySlug; query: string }) {
   if (status !== 'ok') return <section className={styles.empty} role="status">
-    <Icon name="refresh" size={32} />
-    <h2>{status === 'rate-limited' ? 'La source a besoin d’une pause' : 'La source ne répond pas pour le moment'}</h2>
-    <p>{status === 'rate-limited' ? 'Le quota de consultation est atteint. Réessayez dans quelques instants.' : 'La consultation est temporairement indisponible. Aucun prix de remplacement n’est affiché.'}</p>
-    <Link prefetch={false} href={explorerHref(city, query)}>Réessayer la consultation</Link>
+    <h2>{status === 'rate-limited' ? 'Consultation momentanément limitée' : 'Source temporairement indisponible'}</h2>
+    <p>{status === 'rate-limited' ? 'Le quota de consultation est atteint. Réessayez dans quelques instants.' : 'Les données n’ont pas pu être reçues. Réessayez plus tard.'}</p>
+    <Link prefetch={false} href={explorerHref(city, query)}>Réessayer</Link>
   </section>;
   if (!empty) return null;
   return <section className={styles.empty}>
-    <Icon name="search" size={34} />
     <h2>{query ? 'Aucune fiche sur cette page' : hasMore ? 'Aucun relevé exploitable sur cette page' : 'Aucun relevé reçu dans cette sélection'}</h2>
     <p>{hasMore ? 'D’autres pages restent disponibles. Vous pouvez poursuivre la consultation ci-dessous.' : query ? 'Essayez un autre nom, une marque ou le code-barres du paquet.' : 'Les contributions reçues ne couvrent pas cette sélection. Vous pouvez rechercher un produit ou changer de ville.'}</p>
     <Link prefetch={false} href={explorerHref(city)}>Revenir aux relevés locaux</Link>
@@ -34,35 +32,34 @@ function ProviderState({ status, empty, city, query, hasMore }: { hasMore: boole
 }
 
 function ProductCard({ product, city }: { product: PublicProduct; city: CitySlug }) {
-  return <article className={styles.card}>
+  return <article className={`${styles.card} ${styles.productCard}`}>
     <Link prefetch={false} className={styles.cardLink} href={productHref(product.code, city)}>
       <PublicProductImage src={product.imageUrl} name={product.name} />
       <div className={styles.cardBody}>
         {product.brands && <p className={styles.brand}>{product.brands}</p>}
         <h3>{product.name}</h3>
         <p className={styles.quantity}>{product.quantityLabel ? `Fiche actuelle · ${product.quantityLabel}` : 'Format non renseigné'}</p>
-        <span className={styles.cardAction}>Voir les relevés locaux<Icon name="search" size={18} /></span>
+        <span className={styles.cardAction}>Ouvrir la fiche<Icon name="chevronRight" size={15} /></span>
       </div>
     </Link>
-    <div className={styles.cardSource}><a className={styles.sourceLink} href={product.sourceUrl} target="_blank" rel="noopener noreferrer">Fiche Open Food Facts<Icon name="external" size={14} /></a></div>
+    <div className={styles.cardSource}><span>Prix local à vérifier dans la fiche</span><a className={styles.sourceLink} href={product.sourceUrl} target="_blank" rel="noopener noreferrer">Source produit<Icon name="external" size={14} /></a></div>
   </article>;
 }
 
 function LocalPriceCard({ item, city }: { item: LocalPriceItem; city: CitySlug }) {
   const { product, price } = item;
   const name = product?.name || `Code-barres ${price.productCode}`;
-  return <article className={styles.card}>
+  return <article className={`${styles.card} ${styles.localCard}`}>
     <Link prefetch={false} className={styles.cardLink} href={productHref(price.productCode, city)}>
       <PublicProductImage src={product?.imageUrl ?? null} name={name} />
       <div className={styles.cardBody}>
         {product?.brands && <p className={styles.brand}>{product.brands}</p>}
         <h3>{name}</h3>
-        <p className={styles.quantity}>{product?.quantityLabel ? `Fiche actuelle · ${product.quantityLabel}` : 'Format non renseigné'}</p>
-        <p className={styles.price}>{euro(price.priceMinor)}<span className={styles.priceUnit}>{priceUnit(price.pricePer)}</span></p>
-        <p className={styles.priceLabel}>{priceBasis(price.pricePer)}</p><p className={styles.small}>Format au jour du relevé non confirmé</p>
-        <div className={styles.context}><strong>{price.location.name}</strong>{price.location.city && <span>{price.location.city}</span>}<time dateTime={price.date}>Relevé du {observedDate(price.date)}</time>{price.discount && <span>Promotion signalée au relevé</span>}</div>
-        <span className={styles.cardAction}>Voir le produit<Icon name="search" size={18} /></span>
+        <p className={styles.quantity}>{product?.quantityLabel ? `Fiche actuelle · ${product.quantityLabel}` : 'Quantité actuelle non renseignée'}</p>
+        <div className={styles.context}><strong>{price.location.name}</strong>{price.location.city && <span>{price.location.city}</span>}<time dateTime={price.date}>{observedDate(price.date)}</time></div>
+        {price.discount && <span className={styles.discount}>Promotion au relevé · conditions à vérifier</span>}
       </div>
+      <div className={styles.priceBlock}><p className={styles.price}>{euro(price.priceMinor)}<span className={styles.priceUnit}>{priceUnit(price.pricePer)}</span></p><p className={styles.priceLabel}>{priceBasis(price.pricePer)}</p><p className={styles.historicalNote}>Format au jour du relevé non confirmé</p><span className={styles.cardAction}>Ouvrir la fiche<Icon name="chevronRight" size={15} /></span></div>
     </Link>
     <div className={styles.cardSource}><a className={styles.sourceLink} href={price.sourceUrl} target="_blank" rel="noopener noreferrer">Relevé Open Prices<Icon name="external" size={14} /></a></div>
   </article>;
@@ -83,20 +80,19 @@ export default async function ExplorerPage({ searchParams }: { searchParams: Pro
 
   return <div className={styles.page}>
     <header className={styles.heading}>
-      <div><p className={styles.eyebrow}><Icon name="basket" size={19} />LES DONNÉES OUVERTES</p><h1>{query ? 'Trouvez votre produit.' : 'Des prix autour de vous.'}</h1><p className={styles.subline}>{query ? productResult?.source === 'openprices' ? 'Fiches Open Food Facts synchronisées par Open Prices.' : 'Fiches Open Food Facts. Ouvrez un produit pour consulter ses relevés locaux.' : `Relevés dans un rayon de 20 km autour de ${city.label}.`}</p></div>
-      <span className={styles.sourcePill}><Icon name="globe" size={16} />Sources publiques</span>
+      <div><h1>{query ? 'Rechercher un produit' : `Prix relevés à ${city.label}`}</h1><p className={styles.subline}>{query ? 'Fiches produit Open Food Facts. Les prix locaux se consultent séparément.' : `Magasins à 20 km autour de ${city.label} · relevés contribués et datés.`}</p></div>
     </header>
 
     <form key={`${query}|${city.id}`} method="get" action="/explorer" className={styles.searchForm} aria-label="Rechercher dans les sources publiques">
       <div className={`${styles.field} ${styles.searchField}`}><label htmlFor="public-search">Produit, marque ou code-barres</label><input id="public-search" name="q" type="search" defaultValue={query} placeholder="Huile, flocons d’avoine, yaourt…" maxLength={120} /></div>
-      <div className={`${styles.field} ${styles.cityField}`}><label htmlFor="public-city">Autour de</label><select className="select" id="public-city" name="ville" defaultValue={city.id}>{cities.map(item => <option value={item.id} key={item.id}>{item.label}</option>)}</select></div>
+      <input type="hidden" name="ville" value={city.id} />
       <button className={styles.searchButton} type="submit"><Icon name="search" size={20} />Rechercher</button>
     </form>
 
-    <nav className={styles.quickLinks} aria-label="Recherches rapides"><Link prefetch={false} href={explorerHref(city.id)}>Relevés locaux</Link>{[['huile', 'Huile'], ['flocons avoine', 'Avoine'], ['yaourt nature', 'Yaourt']].map(([value, label]) => <Link prefetch={false} key={value} href={explorerHref(city.id, value)}>{label}</Link>)}</nav>
+    <nav className={styles.quickLinks} aria-label="Recherches rapides"><Link prefetch={false} href={explorerHref(city.id)} aria-current={!query ? 'page' : undefined}>Relevés locaux</Link>{[['huile', 'Huile'], ['flocons avoine', 'Avoine'], ['yaourt nature', 'Yaourt nature']].map(([value, label]) => <Link prefetch={false} key={value} href={explorerHref(city.id, value)} aria-current={query === value ? 'page' : undefined}>{label}</Link>)}</nav>
 
     <section aria-labelledby="public-results-title">
-      <div className={styles.sectionHeading}><div><h2 id="public-results-title">{query ? `Résultats pour « ${query} »` : `Les derniers relevés · ${city.label}`}</h2><p>{query ? 'La présence d’une fiche ne garantit pas un prix dans votre zone.' : 'Contributions reçues sur les douze derniers mois. Prix et disponibilité actuels non garantis.'}</p></div></div>
+      <div className={styles.sectionHeading}><div><h2 id="public-results-title">{query ? `« ${query} »` : 'Les derniers relevés'}</h2><p>{query ? `${productResult?.source === 'openprices' ? 'Catalogue Open Food Facts synchronisé par Open Prices. ' : ''}Une fiche produit ne garantit pas un relevé à ${city.label}.` : 'Sur les douze derniers mois. Le prix et la disponibilité aujourd’hui restent à vérifier.'}</p></div></div>
       <ProviderState status={result.status} empty={!hasItems} city={city.id} query={query} hasMore={result.hasMore} />
       {result.status === 'ok' && hasItems && <div className={styles.grid}>{productResult ? productResult.items.map(product => <ProductCard key={product.code} product={product} city={city.id} />) : localResult!.items.map(item => <LocalPriceCard key={item.price.id} item={item} city={city.id} />)}</div>}
     </section>

@@ -216,3 +216,68 @@ describe('bounded public transport and caching', () => {
     expect(signal?.aborted).toBe(true);
   });
 });
+
+describe('bounded contributory price history', () => {
+  it('reads at most three pages, deduplicates across pages, keeps observed bases and sorts by date', async () => {
+    const fetchImpl = transport((url) => {
+      const page = Number(url.searchParams.get('page'));
+      expect(url.searchParams.get('product_code')).toBe(CODE);
+      expect(url.searchParams.get('date__gte')).toBe('2025-12-01');
+      expect(url.searchParams.get('date__lte')).toBe('2026-12-01');
+      const date = `2026-11-${String(26 - page).padStart(2, '0')}`;
+      return json({ items: [{ ...price(page), price_per: 'UNIT', date, proof: { ...price().proof, date } }, ...(page > 1 ? [{ ...price(1), price_per: 'UNIT', date: '2026-11-25', proof: { ...price().proof, date: '2026-11-25' } }] : [])], pages: 9 });
+    });
+    const client = createOpenDataClient({ fetchImpl, now: () => NOW });
+    const result = await client.getObservedPriceHistory(CODE, 'montpellier');
+    expect(result).toMatchObject({ status: 'ok', hasMore: true, partial: true, rejectedCount: 2, since: '2025-12-01' });
+    expect(result.items.map((row) => row.id)).toEqual([3, 2, 1]);
+    expect(result.items[0]).toMatchObject({ pricePer: 'pack', location: { id: 8049 } });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    result.items[0]!.priceMinor = 99;
+    expect((await client.getObservedPriceHistory(CODE, 'montpellier')).items[0]!.priceMinor).toBe(449);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps already verified observations if a later page fails, without claiming completeness', async () => {
+    const fetchImpl = transport((url) => Number(url.searchParams.get('page')) === 1 ? json({ items: [price()], pages: 2 }) : json({}, 503));
+    const result = await createOpenDataClient({ fetchImpl, now: () => NOW }).getObservedPriceHistory(CODE, 'montpellier');
+    expect(result).toMatchObject({ status: 'ok', partial: true, hasMore: true });
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.pricePer).toBe('unknown');
+  });
+
+  it('preserves rate-limit status and distinguishes an empty complete selection from failure', async () => {
+    const failed = createOpenDataClient({ fetchImpl: transport(() => json({}, 429)), now: () => NOW });
+    expect(await failed.getObservedPriceHistory(CODE, 'montpellier')).toMatchObject({ status: 'rate-limited', partial: true, hasMore: true, items: [] });
+    const empty = createOpenDataClient({ fetchImpl: transport(() => json({ items: [], pages: 0 })), now: () => NOW });
+    expect(await empty.getObservedPriceHistory(CODE, 'montpellier')).toMatchObject({ status: 'ok', partial: false, hasMore: false, items: [] });
+  });
+
+  it('never treats missing pagination metadata as a complete archive', async () => {
+    const fetchImpl = transport(() => json({ items: [price()] }));
+    expect(await createOpenDataClient({ fetchImpl, now: () => NOW }).getObservedPriceHistory(CODE, 'montpellier')).toMatchObject({ status: 'ok', partial: true, hasMore: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses one deadline for all pages and aborts a later hanging request inside the remaining budget', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(NOW);
+    let secondSignal: AbortSignal | undefined;
+    const fetchImpl = transport((url, init) => {
+      if (url.searchParams.get('page') === '1') return new Promise<Response>((resolve) => setTimeout(() => resolve(json({ items: [price()], pages: 2 })), 15));
+      secondSignal = init?.signal ?? undefined;
+      return new Promise<Response>(() => {});
+    });
+    const pending = createOpenDataClient({ fetchImpl, timeoutMs: 20 }).getObservedPriceHistory(CODE, 'montpellier');
+    await vi.advanceTimersByTimeAsync(21);
+    expect(await pending).toMatchObject({ status: 'ok', partial: true, hasMore: true });
+    expect(secondSignal?.aborted).toBe(true);
+  });
+
+  it('makes no history lookup for invalid barcodes or unsupported geographic areas', async () => {
+    const fetchImpl = transport(() => json({ items: [], pages: 0 }));
+    const client = createOpenDataClient({ fetchImpl, now: () => NOW });
+    expect(await client.getObservedPriceHistory('../private', 'montpellier')).toMatchObject({ status: 'ok', items: [] });
+    expect(await client.getObservedPriceHistory(CODE, 'other' as 'montpellier')).toMatchObject({ status: 'unavailable', items: [] });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});

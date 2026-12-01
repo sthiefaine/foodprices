@@ -23,10 +23,12 @@ export interface ObservedPrice {
   date: string;
   /** Only the basis declared on the price record, never inferred from today's product. */
   pricePer: 'pack' | 'kg' | 'L' | 'unknown';
-  location: { name: string; city: string | null; lat: number; lon: number };
+  location: { id?: number; name: string; city: string | null; lat: number; lon: number };
   sourceUrl: string;
   proofUrl: string | null;
   discount: boolean;
+  /** false when the source omitted the discount flag; absence is not evidence of no promotion. */
+  discountKnown?: boolean;
 }
 
 export interface LocalPriceItem { product: PublicProduct | null; price: ObservedPrice }
@@ -41,6 +43,8 @@ export interface SearchResult<T> {
   retryAfterSeconds?: number;
   /** Public price queries are bounded to the previous year. */
   since?: string;
+  /** A bounded history stopped before all source pages were read. */
+  partial?: boolean;
 }
 
 export const publicAreas: Readonly<Record<CitySlug, { label: string; lat: number; lon: number; radiusKm: number }>> = {

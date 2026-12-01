@@ -14,20 +14,22 @@ export async function RecentPrices({ city }: { city: CitySlug }) {
     if (seen.has(item.price.productCode)) return false;
     seen.add(item.price.productCode);
     return true;
-  }).slice(0, 3);
+  }).slice(0, 6);
 
   return <section className={styles.section} aria-labelledby="recent-prices-title">
-    <div className={styles.heading}><div><p>LES CONTRIBUTIONS LOCALES</p><h2 id="recent-prices-title">Les derniers prix observés.</h2><span>Autour de {label} · rayon de 20 km</span></div><Link href={`/explorer?ville=${city}`} prefetch={false}>Tous les relevés</Link></div>
+    <div className={styles.heading}><div><h2 id="recent-prices-title">Les derniers relevés</h2><p>{label} et alentours · rayon de 20 km</p></div><Link href={`/explorer?ville=${city}`} prefetch={false}>Tout voir<Icon name="chevronRight" size={17} /></Link></div>
     {items.length > 0 ? <div className={styles.grid}>{items.map(({ product, price }) => {
       const name = product?.name ?? `Code-barres ${price.productCode}`;
       return <article className={styles.card} key={price.id}>
         <Link className={styles.product} href={productHref(price.productCode, city)} prefetch={false}>
-          <PublicProductImage src={product?.imageUrl ?? null} name={name} />
-          <div className={styles.body}>{product?.brands && <span className={styles.brand}>{product.brands}</span>}<h3>{name}</h3><span className={styles.quantity}>{product?.quantityLabel ? `Fiche actuelle · ${product.quantityLabel}` : 'Format non renseigné'}</span><strong className={styles.price}>{euro(price.priceMinor)}<small>{priceUnit(price.pricePer)}</small></strong><span className={styles.basis}>{priceBasis(price.pricePer)}</span><div className={styles.context}><span>{price.location.name}</span><time dateTime={price.date}>{observedDate(price.date)}</time></div></div>
+          <div className={`${styles.thumbnail} ${product?.imageUrl ? '' : styles.noImage}`}><PublicProductImage src={product?.imageUrl ?? null} name={name} /></div>
+          <div className={styles.identity}>{product?.brands && <span className={styles.brand}>{product.brands}</span>}<h3>{name}</h3>{product?.quantityLabel && <span className={styles.quantity}>Fiche actuelle : {product.quantityLabel}</span>}</div>
+          <div className={styles.amount}><strong className={styles.price}>{euro(price.priceMinor)}<small>{priceUnit(price.pricePer)}</small></strong><span className={styles.basis}>{priceBasis(price.pricePer)}</span></div>
         </Link>
-        <a className={styles.source} href={price.sourceUrl} target="_blank" rel="noopener noreferrer">Relevé Open Prices<Icon name="external" size={15} /></a>
+        <div className={styles.context}><span className={styles.store}><Icon name="store" size={15} />{price.location.name}{price.location.city && price.location.city !== label ? ` · ${price.location.city}` : ''}</span><time dateTime={price.date}>{observedDate(price.date)}</time>{price.discount && <span className={styles.discount}>Promotion signalée · conditions inconnues</span>}</div>
+        <div className={styles.sourceRow}><span>Format historique non confirmé</span><a className={styles.source} href={price.sourceUrl} target="_blank" rel="noopener noreferrer" aria-label={`Source du relevé pour ${name}`}>Source<Icon name="external" size={14} /></a></div>
       </article>;
-    })}</div> : <div className={styles.empty} role="status"><Icon name={result.status === 'ok' ? 'location' : 'refresh'} size={24} /><p>{result.status === 'ok' ? 'Aucun relevé exploitable dans cette sélection.' : 'Les relevés sont temporairement indisponibles.'}</p><Link href={`/explorer?ville=${city}`} prefetch={false}>Ouvrir le catalogue</Link></div>}
-    <p className={styles.note}>Prix contribués, datés et localisés. Disponibilité actuelle et format au jour du relevé non confirmés. Fiches et photos : <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · photos CC BY-SA.</p>
+    })}</div> : <div className={styles.empty} role="status"><Icon name={result.status === 'ok' ? 'location' : 'refresh'} size={24} /><div><p>{result.status === 'ok' ? 'Aucun relevé exploitable dans cette sélection.' : result.status === 'rate-limited' ? 'La source limite temporairement les consultations.' : 'Les relevés sont temporairement indisponibles.'}</p><Link href={`/explorer?ville=${city}`} prefetch={false}>{result.status === 'ok' ? 'Rechercher un produit' : 'Réessayer dans le catalogue'}<Icon name="chevronRight" size={16} /></Link></div></div>}
+    <p className={styles.note}>Prix datés : le format de la fiche actuelle peut différer de celui du relevé. Photos : <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · CC BY-SA. Relevés : Open Prices.</p>
   </section>;
 }

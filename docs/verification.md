@@ -1,4 +1,19 @@
-# Vérification de la première version
+# Vérification de foodprices
+
+## Refonte éditoriale et fiches graphiques — 1er décembre 2026
+
+Six agents ont implémenté et relu la refonte à partir du panel simulé de douze profils. Aucun entretien avec des consommatrices réelles n’est revendiqué.
+
+- Accueil orienté recherche et relevés locaux, navigation horizontale à trois entrées, palette papier/encre/vermillon ; suppression du ticket et des grandes illustrations génériques.
+- Catalogue compact avec vraies photos disponibles. La quantité actuelle de la fiche reste distincte du prix historiquement observé.
+- `/changements` : fiche pédagogique 130 → 120 g, trois variations calculées avant arrondi, choix paquet/kilo, partage et export SVG portant le statut et les sources. Aucune chronologie ni photographie historique inventée.
+- `/explorer/[code]` : historique Open Prices borné à trois pages de douze observations sur la dernière année, regroupées par produit, lieu, base du prix et statut promotionnel. Les dates conservent leur espacement réel ; les bases inconnues restent dans les données brutes.
+- Pas de courbe ni de pourcentage pour les promotions aux conditions inconnues. Pas de raccord autour des dates aux montants contradictoires. Les périodes absentes restent inconnues.
+- Partage d’une vue conservant ville, groupe, période et relevé ; export SVG contextualisé. Préférence de ville locale versionnée avec URL prioritaire.
+
+Validation locale : 132 tests dans dix fichiers ; 52 vérifications DOM de navigation et 28 de l’historique ; contrôles TypeScript web, DB, connecteurs et worker ; build Next.js de production avec Webpack. Vérification réelle dans Chrome : accueil de bureau, fiche pédagogique interactive, catalogue et fiche pédagogique à 390 et 320 pixels sans débordement horizontal.
+
+Limite opérationnelle : les prix contributifs sont consultés avec cache en mémoire ; aucune collecte continue des drives ni archive interne des quantités n’est activée. La fiche de changement de format reste pédagogique. Les sections suivantes retracent les étapes antérieures.
 
 ## Refonte grand public et données ouvertes — 1er décembre 2026
 

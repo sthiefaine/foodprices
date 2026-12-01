@@ -1,27 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { formatChanges, getProduct } from '@foodprices/data';
-import { calculatePercentageChange, calculateUnitPrice, compareUnitPrices, formatMoney } from '@foodprices/domain';
-import { Badge, Icon, PageHeading, StatCard } from '@/components/ui';
-import { ProductArt } from '@/components/product-art';
-import styles from '../matieres-premieres/commodities.module.css';
+import { cities } from '@foodprices/data';
+import { FormatGraphic } from '@/components/format-graphic';
+import styles from '@/components/format-graphic.module.css';
 
-export const metadata: Metadata = { title: 'Changements de format' };
-const percent = (value: string) => `${Number(value) > 0 ? '+' : ''}${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(Number(value))} %`;
+export const metadata: Metadata = {
+  title: 'Fiches graphiques · Prix et formats',
+  description: 'Lire les changements de quantité, de prix du paquet et de prix au kilo. Exemple pédagogique séparé des relevés locaux.',
+};
 
-export default function ChangesPage() {
-  return <>
-    <PageHeading eyebrow="Suivre le contenu du paquet" title="Un format peut changer. Son histoire reste." description="Distinguer la quantité, le prix du paquet et le prix unitaire, avec des preuves pour relier l’ancien et le nouveau conditionnement."/>
-    <div className="stats-grid"><StatCard label="Changements réels validés" value="0" detail="Qualification non commencée" icon="check"/><StatCard label="Exemple pédagogique" value={formatChanges.length} detail="Repris de votre illustration" icon="changes"/><StatCard label="Validation humaine" value="Requise" detail="Avant toute publication" icon="admin"/><StatCard label="Référence de comparaison" value="€/kg" detail="Ou litre et pièce selon le produit" icon="scales"/></div>
-    <div className={styles.proofNote}><strong>Exemple pédagogique, pas une alerte commerciale.</strong> Les chiffres ci-dessous proviennent de l’illustration partagée au début du projet. Ils ne prouvent pas un changement actuel dans les magasins du panel.</div>
-    {formatChanges.map(change => {
-      const product = getProduct(change.productId);
-      const oldUnit = calculateUnitPrice({ priceMinor: change.oldPriceMinor, quantity: change.oldQuantity, quantityUnit: change.quantityUnit });
-      const newUnit = calculateUnitPrice({ priceMinor: change.newPriceMinor, quantity: change.newQuantity, quantityUnit: change.quantityUnit });
-      const unitVariation = compareUnitPrices(oldUnit, newUnit).percentageChange;
-      const qtyVariation = calculatePercentageChange(change.oldQuantity, change.newQuantity);
-      const priceVariation = calculatePercentageChange(change.oldPriceMinor, change.newPriceMinor);
-      return <div className={styles.example} key={change.id}><article className="panel"><div className="panel-header"><div><p className="page-eyebrow">Comprendre le calcul</p><h2 className="panel-title">Moins de contenu, un prix au kilo plus élevé</h2><p className="panel-description">{product?.name ?? 'Exemple de chips'} · même base de comparaison</p></div><Badge tone="neutral">Pédagogie</Badge></div><div className={styles.packGrid}><div className={styles.pack}><ProductArt kind="chips" name="Ancien paquet illustratif"/><small>Ancien format de l’exemple</small><strong>{change.oldQuantity} {change.quantityUnit}</strong><p>{formatMoney(change.oldPriceMinor)} le paquet</p><small>{Number(oldUnit.value).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €/kg</small></div><div className={styles.pack}><ProductArt kind="chips" name="Nouveau paquet illustratif"/><small>Nouveau format de l’exemple</small><strong>{change.newQuantity} {change.quantityUnit}</strong><p>{formatMoney(change.newPriceMinor)} le paquet</p><small>{Number(newUnit.value).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €/kg</small></div></div><div className={styles.metrics}><div><span>Quantité du paquet</span><strong>{percent(qtyVariation)}</strong></div><div><span>Prix du paquet</span><strong>{percent(priceVariation)}</strong></div><div><span>Prix au kilo</span><strong>{percent(unitVariation)}</strong></div></div><p className={styles.metricCaption}>Variations calculées avant arrondi. Prix au kilo = prix du paquet ÷ poids exprimé en kilogrammes.</p><details className={styles.reviewDetails}><summary>Voir ce que cet exemple établit</summary><p>{change.description}</p><p>Il illustre un calcul. Il ne donne ni date de fabrication, ni date de lancement, ni constat local dans une enseigne. Une alerte réelle demanderait des preuves datées, des conditions de prix comparables et une succession confirmée.</p></details>{product && <p style={{ marginTop: 21 }}><Link className="button button-secondary" href={`/produits/${product.slug}`}>Explorer la fiche de démonstration</Link></p>}</article><aside className="panel"><h2 className="panel-title">Les étapes d’une validation</h2><ul className={styles.steps} style={{ marginTop: 24 }}><li><span className={styles.stepIcon}><Icon name="search" size={19}/></span><div><h3>Un rapprochement candidat</h3><p>Marque, gamme, recette et usage sont rapprochés. Un nom ressemblant ou un nouveau code-barres ne suffisent pas.</p></div></li><li><span className={styles.stepIcon}><Icon name="layers" size={19}/></span><div><h3>Deux contenus documentés</h3><p>Conserver les anciennes et nouvelles quantités réellement observées, avec leurs preuves et dates.</p></div></li><li><span className={styles.stepIcon}><Icon name="scales" size={19}/></span><div><h3>Des prix comparables</h3><p>Même magasin, même canal et même régime de promotion. Une fin de promotion ne devient pas une hausse de format.</p></div></li><li><span className={styles.stepIcon}><Icon name="check" size={19}/></span><div><h3>Une décision motivée</h3><p>Un contrôle humain confirme le remplacement. Deux tailles vendues simultanément ne prouvent pas une réduction.</p></div></li></ul><div className="divider"/><Link className={styles.sourceLink} href="/methode#formats">Lire la méthode de suivi</Link></aside></div>;
-    })}
-  </>;
+export default async function ChangesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const cityInput = Array.isArray(params.ville) ? params.ville[0] : params.ville;
+  const city = cities.find(item => item.id === cityInput)?.id ?? 'montpellier';
+  return <div className={styles.page}>
+    <header className={styles.pageHeading}><div><p className={styles.eyebrow}>PRIX & FORMATS</p><h1>Fiches graphiques</h1></div><p>Le contenu du paquet, le prix payé, le prix au kilo. Trois mesures à lire ensemble.</p></header>
+    <FormatGraphic city={city} />
+    <section className={styles.nextStep}><div><h2>Et pour vos produits ?</h2><p>Les fiches réelles présentent les prix contribués, leur magasin et leur date. Un changement de format demande des preuves supplémentaires.</p></div><Link href={`/explorer?ville=${city}`} prefetch={false}>Rechercher un produit <span aria-hidden="true">→</span></Link></section>
+  </div>;
 }

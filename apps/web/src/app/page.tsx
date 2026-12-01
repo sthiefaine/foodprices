@@ -2,62 +2,49 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { cities } from '@foodprices/data';
 import { Icon } from '@/components/ui';
-import { ProductArt } from '@/components/product-art';
 import { RecentPrices } from '@/components/recent-prices';
 import styles from './overview.module.css';
 
 const essentials = [
-  { label: 'Huile', query: 'huile', kind: 'oil', color: 'oil' },
-  { label: 'Flocons d’avoine', query: 'flocons avoine', kind: 'oats', color: 'oats' },
-  { label: 'Yaourt nature', query: 'yaourt nature', kind: 'yogurt', color: 'yogurt' },
+  { label: 'Huile', query: 'huile' },
+  { label: 'Flocons d’avoine', query: 'flocons avoine' },
+  { label: 'Yaourt nature', query: 'yaourt nature' },
 ] as const;
 
-export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ ville?: string }> }) {
+export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ ville?: string | string[] }> }) {
   const params = await searchParams;
-  const city = cities.find((item) => item.id === params.ville) ?? cities[0]!;
+  const requestedCity = Array.isArray(params.ville) ? params.ville[0] : params.ville;
+  const city = cities.find((item) => item.id === requestedCity) ?? cities[0]!;
   const explorerHref = `/explorer?ville=${city.id}`;
   return <div className={styles.page}>
     <section className={styles.intro} aria-labelledby="home-title">
       <div className={styles.introHeading}>
-        <div>
-          <p className={styles.eyebrow}>LE QUOTIDIEN, AU BON FORMAT</p>
-          <h1 id="home-title">Vos courses,<br /><span>plus claires.</span></h1>
-          <p className={styles.subtitle}>Un produit, son format, les prix relevés près de chez vous.</p>
-        </div>
-        <div className={styles.receipt} aria-hidden="true">
-          <Icon name="basket" size={27} /><span>Les bons repères</span><strong>Prix <b>·</b> Quantité</strong>
-          <div className={styles.receiptLine}><i /><i /><i /></div><small>€/kg <b>·</b> €/L <b>·</b> €/pièce</small>
-        </div>
+        <p className={styles.eyebrow}>PRIX ALIMENTAIRES · {city.label.toLocaleUpperCase('fr-FR')}</p>
+        <h1 id="home-title">Rechercher un produit</h1>
+        <p className={styles.subtitle}>Son format, son prix, et la date du relevé.</p>
       </div>
       <form className={styles.search} action="/explorer" method="get" role="search" aria-label="Rechercher un produit" key={city.id}>
-        <label className={styles.searchInput}><Icon name="search" size={22} /><span className="sr-only">Nom du produit ou code-barres</span><input id="home-search" type="search" name="q" maxLength={100} placeholder="Un produit ou un code-barres…" autoComplete="off" /></label>
-        <label className={styles.searchCity}><Icon name="location" size={19} /><span className="sr-only">Ville de recherche</span><select name="ville" aria-label="Ville de recherche" defaultValue={city.id}>{cities.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}</select><Icon name="chevron" size={15} /></label>
-        <button type="submit" className={styles.searchButton}>Rechercher</button>
+        <input type="hidden" name="ville" value={city.id} />
+        <label className={styles.searchInput}><Icon name="search" size={22} /><span className="sr-only">Nom du produit ou code-barres</span><input id="home-search" type="search" name="q" maxLength={100} placeholder="Nom, marque ou code-barres" autoComplete="off" /></label>
+        <button type="submit" className={styles.searchButton}>Rechercher<Icon name="chevronRight" size={18} /></button>
       </form>
-      <Link prefetch={false} href={explorerHref} className={styles.localLink}><Icon name="location" size={17} />Voir les relevés autour de {city.label}</Link>
+      <div className={styles.quickSearches}><span>À chercher :</span>{essentials.map((item) => <Link prefetch={false} href={`/explorer?${new URLSearchParams({ ville: city.id, q: item.query })}`} key={item.query}>{item.label}</Link>)}</div>
     </section>
-    <section aria-labelledby="essentials-title">
-      <div className={styles.sectionHeading}><h2 id="essentials-title">On commence par les essentiels ?</h2><Link prefetch={false} href={explorerHref}>Tous les produits</Link></div>
-      <div className={styles.essentials}>{essentials.map((item) => <Link prefetch={false} className={`${styles.essential} ${styles[item.color]}`} href={`/explorer?${new URLSearchParams({ ville: city.id, q: item.query })}`} key={item.kind}><div className={styles.essentialArt} aria-hidden="true"><ProductArt kind={item.kind} name={item.label} /></div><div className={styles.essentialLabel}><h3>{item.label}</h3><span className={styles.essentialAction}><Icon name="search" size={19} /></span></div></Link>)}</div>
+    <Suspense fallback={<section className={styles.recentLoading} role="status" aria-live="polite"><span className={styles.loadingLine} aria-hidden="true" /><p>Consultation des relevés autour de {city.label}…</p></section>}><RecentPrices city={city.id} /></Suspense>
+    <section className={styles.graphicFeature} aria-labelledby="graphic-title">
+      <div className={styles.featureText}>
+        <p className={styles.eyebrow}>LIRE UN CHANGEMENT DE FORMAT</p>
+        <h2 id="graphic-title">Moins de contenu.<br />Quel effet sur le prix ?</h2>
+        <p>Les quantités et les prix, réunis dans une fiche graphique.</p>
+        <Link prefetch={false} className={styles.featureLink} href={`/changements?ville=${city.id}`}>Ouvrir la fiche pédagogique<Icon name="chevronRight" size={18} /></Link>
+      </div>
+      <div className={styles.formatComparison}>
+        <span className={styles.exampleBadge}>Exemple pédagogique · données illustratives</span>
+        <div className={styles.formatRow}><span>Avant</span><strong>130 <small>g</small></strong><div className={styles.quantityTrack} aria-hidden="true"><i /></div><span>1,49 € le paquet</span></div>
+        <div className={`${styles.formatRow} ${styles.newFormat}`}><span>Après</span><strong>120 <small>g</small></strong><div className={styles.quantityTrack} aria-hidden="true"><i /></div><span>1,61 € le paquet</span></div>
+        <div className={styles.formatResults}><div><strong>−7,7 %</strong><span>de quantité</span></div><div><strong>+8,1 %</strong><span>au paquet</span></div><div><strong>+17,1 %</strong><span>au kilo</span></div></div>
+      </div>
     </section>
-    <Suspense fallback={<div className={styles.recentLoading} role="status">Chargement des relevés locaux…</div>}><RecentPrices city={city.id} /></Suspense>
-    <div className={styles.lowerGrid}>
-      <section className={styles.formatCard} aria-labelledby="format-title">
-        <div className={styles.cardHeading}><h2 id="format-title">Le paquet change.<br />Et le contenu ?</h2><span className={styles.exampleBadge}>Exemple illustré</span></div>
-        <div className={styles.formatVisual}>
-          <div className={styles.formatPack}><div aria-hidden="true"><ProductArt kind="chips" name="Illustration de paquet" /></div><span>Avant</span><strong>130 <small>g</small></strong></div>
-          <div className={styles.formatDifference}><span aria-hidden="true">→</span><strong>−10 g</strong><small>de contenu</small></div>
-          <div className={`${styles.formatPack} ${styles.afterPack}`}><div aria-hidden="true"><ProductArt kind="chips" name="Illustration de paquet" /></div><span>Après</span><strong>120 <small>g</small></strong></div>
-        </div>
-        <div className={styles.cardFooter}><p>Un exemple pour comprendre le prix au kilo.</p><Link prefetch={false} href={`/changements?ville=${city.id}`}>Voir l’exemple</Link></div>
-      </section>
-      <section className={styles.sourcesCard} aria-labelledby="sources-title">
-        <h2 id="sources-title">Chaque chiffre<br />a son contexte.</h2>
-        <div className={styles.sourceRow}><span className={styles.sourceIcon}><Icon name="products" size={23} /></span><div><strong>Open Food Facts</strong><span>Fiches produits et photos contributives</span></div></div>
-        <div className={styles.sourceRow}><span className={styles.sourceIcon}><Icon name="store" size={23} /></span><div><strong>Open Prices</strong><span>Relevés datés, lieux déclarés</span></div></div>
-        <p className={styles.sourceNote}>Un relevé indique un prix passé, pas le stock du jour.</p><Link prefetch={false} className={styles.methodLink} href={`/methode?ville=${city.id}`}>Comment lire les données</Link>
-      </section>
-    </div>
-    <div className={styles.demoLink}><Icon name="layers" size={18} /><span>Envie de tester le comparateur ?</span><Link prefetch={false} href={`/comparer?ville=${city.id}`}>Explorer les exemples simulés</Link></div>
+    <div className={styles.methodNote}><p>Un prix est un relevé passé, pas une garantie du prix ou du stock du jour.</p><Link prefetch={false} href={`/methode?ville=${city.id}`}>Sources et méthode<Icon name="chevronRight" size={15} /></Link><Link prefetch={false} className={styles.localLink} href={explorerHref}>Tous les relevés autour de {city.label}</Link></div>
   </div>;
 }

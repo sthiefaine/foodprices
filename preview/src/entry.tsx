@@ -17,7 +17,8 @@ function getRoute() {
   return {pathname:url.pathname,search:url.search};
 }
 async function renderRoute(pathname: string,search: string): Promise<ReactNode> {
-  const query=Object.fromEntries(new URLSearchParams(search));
+  const query: Record<string,string|string[]>={};
+  for(const [key,value] of new URLSearchParams(search)){const previous=query[key];query[key]=previous===undefined?value:Array.isArray(previous)?[...previous,value]:[previous,value];}
   const props={searchParams:Promise.resolve(query)};
   if(pathname==='/')return Overview(props);
   if(pathname==='/produits')return Catalogue(props);
@@ -25,8 +26,8 @@ async function renderRoute(pathname: string,search: string): Promise<ReactNode> 
   if(pathname==='/comparer')return ComparePage();
   if(pathname==='/matieres-premieres')return CommoditiesPage(props);
   if(pathname.startsWith('/matieres-premieres/'))return CommodityPage({params:Promise.resolve({id:decodeURIComponent(pathname.slice('/matieres-premieres/'.length))}),...props});
-  if(pathname==='/changements')return ChangesPage();
-  if(pathname==='/methode')return MethodPage();
+  if(pathname==='/changements')return ChangesPage(props);
+  if(pathname==='/methode')return MethodPage(props);
   if(pathname==='/admin')return <section className="panel"><p className="page-eyebrow">Aperçu autonome</p><h1>Administration disponible dans la version Next.js.</h1><p>Cet aperçu fonctionne sans serveur. Les collectes et les mutations sont désactivées ; les données affichées sont synthétiques.</p><p>Le projet inclut l’administration de démonstration, les API et les fichiers de déploiement Coolify.</p></section>;
   return <section className="panel empty-state"><h1>Cette page nécessite la version serveur.</h1><a className="button button-primary" href="#/">Revenir à l’observatoire</a></section>;
 }

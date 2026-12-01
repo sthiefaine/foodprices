@@ -2,62 +2,84 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, useEffect, type ReactNode } from 'react';
 import { DemoNotice, Icon } from './ui';
 
 const navigation = [
-  { href: '/', label: 'Accueil', icon: 'overview', demo: false },
-  { href: '/explorer', label: 'Produits', icon: 'products', demo: false },
-  { href: '/comparer', label: 'Comparer', icon: 'compare', demo: true },
-  { href: '/changements', label: 'Formats', icon: 'changes', demo: true },
-  { href: '/matieres-premieres', label: 'Ingrédients', icon: 'ingredients', demo: true },
+  { href: '/explorer', label: 'Recherche' },
+  { href: '/changements', label: 'Fiches graphiques' },
+  { href: '/methode', label: 'Sources' },
 ];
 const zones = [['montpellier', 'Montpellier'], ['paris', 'Paris'], ['lyon', 'Lyon'], ['bordeaux', 'Bordeaux'], ['lille', 'Lille']];
-const mobileNavigation = [
-  { href: '/explorer', label: 'Produits', icon: 'products', demo: false },
-  { href: '/comparer', label: 'Comparer', icon: 'compare', demo: true },
-  { href: '/methode', label: 'Comprendre', icon: 'method', demo: false },
-];
+const cityStorageKey = 'foodprices.preferences.v1';
+const isCity = (value: unknown): value is string => typeof value === 'string' && zones.some(([id]) => id === value);
 
-function Wordmark() {
-  return <><span className="brand-symbol"><svg viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M6 21V12M15 21V6M24 21v-5" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /><path d="M4 26h23" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></span><span>food<span className="brand-accent">prices</span></span></>;
+function rememberCity(city: string) {
+  try { localStorage.setItem(cityStorageKey, JSON.stringify({ version: 1, city })); } catch { /* Navigation also works without local storage. */ }
 }
 
 function ShellContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
-  const activeZone = zones.some(([id]) => id === params.get('ville')) ? params.get('ville')! : 'montpellier';
-  const publicRoute = pathname === '/' || pathname === '/explorer' || pathname.startsWith('/explorer/');
-  const demoRoute = ['/produits', '/comparer', '/changements', '/matieres-premieres', '/admin'].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const query = params.toString();
+  const requestedCity = params.get('ville');
+  const activeZone = isCity(requestedCity) ? requestedCity : 'montpellier';
+  const demoRoute = ['/produits', '/comparer', '/matieres-premieres', '/admin'].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+
+  useEffect(() => {
+    if (isCity(requestedCity)) { rememberCity(requestedCity); return; }
+    // An explicit URL, including an invalid value, takes precedence over a saved preference.
+    if (requestedCity !== null) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(cityStorageKey) ?? 'null') as unknown;
+      if (!saved || typeof saved !== 'object' || !('version' in saved) || saved.version !== 1 || !('city' in saved) || !isCity(saved.city)) return;
+      const next = new URLSearchParams(query);
+      next.set('ville', saved.city);
+      next.delete('page');
+      router.replace(`${pathname}?${next}`);
+    } catch { /* A missing or malformed preference has no effect on the page. */ }
+  }, [pathname, query, requestedCity, router]);
+
   function changeZone(value: string) {
-    const next = new URLSearchParams(params.toString());
+    if (!isCity(value)) return;
+    rememberCity(value);
+    const next = new URLSearchParams(query);
     next.set('ville', value);
     next.delete('page');
-    router.push(`${pathname}?${next.toString()}`);
+    next.delete('magasin');
+    next.delete('store');
+    next.delete('groupe');
+    next.delete('releve');
+    router.push(`${pathname}?${next}`);
   }
-  function hrefWithZone(href: string) { return `${href}?ville=${activeZone}`; }
-  function isActive(href: string) { return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`); }
+  const hrefWithZone = (href: string) => `${href}?ville=${activeZone}`;
+  const isActive = (href: string) => (href === '/explorer' && pathname === '/') || pathname === href || pathname.startsWith(`${href}/`);
 
   return <div className="app-shell">
-    <aside className="sidebar" aria-label="Navigation principale">
-      <Link prefetch={false} className="brand" href={hrefWithZone('/')} aria-label="foodprices, accueil"><Wordmark /></Link>
-      <p className="nav-label">VOS REPÈRES</p>
-      <nav className="main-nav">{navigation.map((item) => <Link prefetch={false} key={item.href} className={`nav-item ${isActive(item.href) ? 'active' : ''}`} aria-current={isActive(item.href) ? 'page' : undefined} href={hrefWithZone(item.href)}><Icon name={item.icon} size={21} /><span>{item.label}</span>{item.demo ? <small className="nav-demo">Démo</small> : isActive(item.href) ? <span className="nav-active-marker" /> : null}</Link>)}</nav>
-      <div className="sidebar-sources"><Icon name="globe" size={23} /><strong>Des données ouvertes.</strong><span>Open Food Facts<br />Open Prices</span><Link prefetch={false} href={hrefWithZone('/methode')}>Voir les sources</Link></div>
-      <div className="sidebar-bottom"><Link prefetch={false} className={`nav-item ${isActive('/methode') ? 'active' : ''}`} aria-current={isActive('/methode') ? 'page' : undefined} href={hrefWithZone('/methode')}><Icon name="method" size={20} /><span>Comprendre</span></Link><div className="sidebar-secondary"><Link prefetch={false} href={hrefWithZone('/produits')}>Catalogue de démo</Link><Link prefetch={false} href={hrefWithZone('/admin')}>Administration</Link></div></div>
-    </aside>
+    <header className="site-header">
+      <div className="site-header-inner">
+        <Link prefetch={false} className="brand" href={hrefWithZone('/')} aria-label="foodprices, accueil">food<span>prices</span><span className="brand-point" aria-hidden="true">.</span></Link>
+        <nav className="primary-navigation" aria-label="Navigation principale">
+          {navigation.map((item) => <Link prefetch={false} key={item.href} href={hrefWithZone(item.href)} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</Link>)}
+        </nav>
+        <label className="city-control">
+          <Icon name="location" size={17} />
+          <span className="sr-only">Zone observée</span>
+          <select aria-label="Zone observée" value={activeZone} onChange={(event) => changeZone(event.target.value)}>{zones.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+          <Icon name="chevron" size={13} />
+        </label>
+      </div>
+    </header>
     <div className="main-wrapper">
-      <header className="topbar">
-        <div className="topbar-left"><Link prefetch={false} className="mobile-brand" href={hrefWithZone('/')} aria-label="foodprices, accueil"><Wordmark /></Link><span className="topbar-title">Les prix, dans leur contexte.</span><span className={`topbar-mode ${publicRoute ? 'public-mode' : ''}`}>{publicRoute ? 'Sources publiques' : demoRoute ? 'Exemples simulés' : 'La méthode'}</span></div>
-        <div className="topbar-right"><label className="zone-selector"><Icon name="location" size={18} /><span className="sr-only">Zone observée</span><select aria-label="Zone observée" value={activeZone} onChange={(event) => changeZone(event.target.value)}>{zones.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><Icon name="chevron" size={15} /></label><Link prefetch={false} className="topbar-about" href={hrefWithZone('/methode')} aria-label="Méthode et sources"><Icon name="info" size={21} /></Link></div>
-      </header>
-      <nav className="mobile-tabs" aria-label="Navigation mobile">{mobileNavigation.map((item) => <Link prefetch={false} href={hrefWithZone(item.href)} key={item.href} className={isActive(item.href) ? 'active' : ''} aria-current={isActive(item.href) ? 'page' : undefined}><Icon name={item.icon} size={19} /><span>{item.label}</span>{item.demo && <small>Démo</small>}</Link>)}</nav>
       <main className="main-content" id="main-content">
-        {demoRoute ? <DemoNotice methodHref={hrefWithZone('/methode')} /> : publicRoute ? <div className="source-notice" role="note"><Icon name="globe" size={17} /><span>Fiches <strong>Open Food Facts</strong><span className="source-divider">·</span>Relevés <strong>Open Prices</strong></span></div> : null}
+        {demoRoute ? <DemoNotice methodHref={hrefWithZone('/methode')} /> : null}
         {children}
       </main>
-      <footer className="site-footer"><span>foodprices · Le produit, le lieu et la date.</span><div><Link prefetch={false} href={hrefWithZone('/produits')}>Exemples simulés</Link><Link prefetch={false} href={hrefWithZone('/methode')}>Méthode et sources</Link></div></footer>
+      <footer className="site-footer">
+        <div className="footer-source"><strong>foodprices</strong><span>Fiches : Open Food Facts · Photos CC BY-SA · Relevés : Open Prices.</span><Link prefetch={false} href={hrefWithZone('/methode')}>Sources et méthode</Link></div>
+        <details className="footer-examples"><summary>Exemples et outils</summary><nav aria-label="Exemples simulés"><Link prefetch={false} href={hrefWithZone('/produits')}>Catalogue de démonstration</Link><Link prefetch={false} href={hrefWithZone('/comparer')}>Comparateur de démonstration</Link><Link prefetch={false} href={hrefWithZone('/matieres-premieres')}>Ingrédients de démonstration</Link><Link prefetch={false} href={hrefWithZone('/admin')}>Administration</Link></nav></details>
+      </footer>
     </div>
   </div>;
 }

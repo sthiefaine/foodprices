@@ -3,8 +3,8 @@ import { AppShell } from '@/components/app-shell';
 import { getDataMode } from '@/lib/runtime';
 import './globals.css';
 export const metadata: Metadata = {
-  title: { default: 'foodprices · Les prix, en toute transparence', template: '%s · foodprices' },
-  description: 'Fiches Open Food Facts et relevés Open Prices autour de Montpellier, Paris, Lyon, Bordeaux et Lille. Comparez les formats et vérifiez la date et la source des prix.'
+  title: { default: 'foodprices · Prix, formats et relevés', template: '%s · foodprices' },
+  description: 'Retrouvez un produit, consultez ses prix datés et comparez les formats. Fiches Open Food Facts et relevés Open Prices à Montpellier, Paris, Lyon, Bordeaux et Lille.'
 };
 export const dynamic = 'force-dynamic';
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

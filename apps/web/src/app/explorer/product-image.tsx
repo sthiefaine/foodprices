@@ -15,9 +15,10 @@ function safeImage(value: string | null): string | null {
 export function PublicProductImage({ src, name, large = false }: { src: string | null; name: string; large?: boolean }) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const url = safeImage(src);
-  return <div className={`${styles.productImage} ${large ? styles.largeImage : ''}`}>
-    {url && failedSource !== url
+  const available = !!url && failedSource !== url;
+  return <div className={`${styles.productImage} ${large ? styles.largeImage : ''} ${!available ? styles.imageMissing : ''}`}>
+    {available
       ? <img src={url} alt={name} width={large ? 360 : 220} height={large ? 360 : 220} loading="lazy" decoding="async" onError={() => setFailedSource(url)} />
-      : <div className={styles.imagePlaceholder}><Icon name="package" size={40} /><span>Photo indisponible</span></div>}
+      : <div className={styles.imagePlaceholder} role="img" aria-label={`Photo indisponible pour ${name}`}><Icon name="package" size={23} /><span>Sans photo</span></div>}
   </div>;
 }

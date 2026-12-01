@@ -8,6 +8,7 @@ const OFF = 'https://world.openfoodfacts.org';
 const SEARCH = 'https://search.openfoodfacts.org';
 const PRICES = 'https://prices.openfoodfacts.org';
 const PAGE_SIZE = 12;
+const HISTORY_PAGE_LIMIT = 3;
 const MINUTE = 60_000;
 const PRODUCT_FIELDS = 'code,product_name,product_name_fr,brands,quantity,image_front_small_url,image_front_url,ingredients_text,ingredients_text_fr,last_modified_t';
 const FOOD_SHOPS = new Set(['supermarket', 'convenience', 'grocery', 'organic', 'health_food', 'bakery', 'greengrocer', 'butcher', 'cheese', 'deli', 'farm', 'food', 'general', 'wholesale', 'seafood', 'frozen_food']);
@@ -111,10 +112,11 @@ function observedPrice(value: unknown, city: CitySlug, now: number, expectedCode
   return {
     id, productCode: code, priceMinor: minor, currency: 'EUR', date,
     pricePer: item.price_per === 'UNIT' ? 'pack' : item.price_per === 'KILOGRAM' ? 'kg' : item.price_per === 'LITER' ? 'L' : 'unknown',
-    location: { name: text(location.osm_name) ?? 'Point de vente déclaré', city: text(location.osm_address_city, 120), lat, lon },
+    location: { id: item.location_id as number, name: text(location.osm_name) ?? 'Point de vente déclaré', city: text(location.osm_address_city, 120), lat, lon },
     sourceUrl: `${PRICES}/prices/${id}`,
     proofUrl: proofId ? `${PRICES}/proofs/${proofId}` : null,
     discount: item.price_is_discounted === true,
+    discountKnown: typeof item.price_is_discounted === 'boolean',
   };
 }
 
@@ -160,7 +162,7 @@ export function createOpenDataClient(options: ReaderOptions = {}) {
     if (pending) return pending.then((value) => structuredClone(value)) as Promise<SearchResult<T>>;
     const task = load().then((result) => {
       while (cache.size >= capacity) cache.delete(cache.keys().next().value!);
-      cache.set(key, { until: now() + (result.status === 'ok' ? ttl : 30_000), value: structuredClone(result) });
+      cache.set(key, { until: now() + (result.status === 'ok' && !result.partial ? ttl : 30_000), value: structuredClone(result) });
       return result;
     }).finally(() => { inflight.delete(key); });
     inflight.set(key, task as Promise<SearchResult<unknown>>);
@@ -272,11 +274,53 @@ export function createOpenDataClient(options: ReaderOptions = {}) {
     return { ...result, items: result.items.map((entry) => entry.price) };
   }
 
-  return { searchPublicProducts, getPublicProduct, getObservedPrices, getLocalPrices: (city: CitySlug, page = 1) => localPrices(city, page) };
+  /** A bounded, contributory history, not a continuous price monitor or a complete archive. */
+  async function getObservedPriceHistory(code: string, city: CitySlug): Promise<SearchResult<ObservedPrice>> {
+    if (!barcode(code)) return envelope('openprices', 'ok');
+    if (!Object.hasOwn(publicAreas, city)) return envelope('openprices', 'unavailable');
+    const { url: firstUrl, since } = priceRequest(city, 1, code);
+    return cached(`history:${city}:${code}:${since}`, 10 * MINUTE, async () => {
+      const deadline = now() + timeoutMs;
+      const items: ObservedPrice[] = [], seen = new Set<number>();
+      let rejectedCount = 0, hasMore = false;
+      for (let page = 1; page <= HISTORY_PAGE_LIMIT; page++) {
+        const url = new URL(firstUrl);
+        url.searchParams.set('page', String(page));
+        const response = await request(url, 'openprices', deadline);
+        if (response.status !== 'ok') {
+          return envelope('openprices', items.length ? 'ok' : response.status, items.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id), {
+            since, rejectedCount, hasMore: true, partial: true, retryAfterSeconds: response.retryAfterSeconds,
+          });
+        }
+        const body = record(response.body);
+        if (!Array.isArray(body.items)) {
+          return envelope('openprices', items.length ? 'ok' : 'unavailable', items.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id), { since, rejectedCount, hasMore: true, partial: true });
+        }
+        const raw = body.items.slice(0, PAGE_SIZE);
+        for (const entry of raw) {
+          const price = observedPrice(entry, city, now(), code);
+          if (!price || seen.has(price.id) || price.date < since) { rejectedCount++; continue; }
+          seen.add(price.id);
+          items.push(price);
+        }
+        // Missing pagination metadata must not turn a selection into a complete history.
+        const pages = typeof body.pages === 'number' && Number.isSafeInteger(body.pages) && body.pages >= 0 && (body.pages > 0 || raw.length === 0) ? body.pages : null;
+        if (pages === null || body.items.length > PAGE_SIZE) {
+          return envelope('openprices', 'ok', items.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id), { since, rejectedCount, hasMore: true, partial: true });
+        }
+        hasMore = page < pages;
+        if (!hasMore) break;
+      }
+      return envelope('openprices', 'ok', items.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id), { since, rejectedCount, hasMore, partial: hasMore });
+    });
+  }
+
+  return { searchPublicProducts, getPublicProduct, getObservedPrices, getObservedPriceHistory, getLocalPrices: (city: CitySlug, page = 1) => localPrices(city, page) };
 }
 
 const publicReader = createOpenDataClient();
 export const searchPublicProducts = publicReader.searchPublicProducts;
 export const getPublicProduct = publicReader.getPublicProduct;
 export const getObservedPrices = publicReader.getObservedPrices;
+export const getObservedPriceHistory = publicReader.getObservedPriceHistory;
 export const getLocalPrices = publicReader.getLocalPrices;

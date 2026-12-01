@@ -2,7 +2,9 @@
 
 ## État et portes de passage
 
-Le Compose prépare une première stack de démonstration. Il n’active pas une collecte réelle : les sources sont candidates, `DATA_MODE=demo`, `COLLECTION_ENABLED=false` et `SCHEDULER_ENABLED=false`. Les réponses du site/API portent le caractère démonstratif des valeurs. Les mutations administratives restent refusées tant qu’une identité et des droits serveur qualifiés ne sont pas implémentés.
+Le site actuel utilise `compose.demo.yaml` sur Coolify : le web consulte Open Food Facts et Open Prices pour les parcours publics `/`, `/explorer` et `/explorer/[code]`. L’historique est une lecture bornée des contributions Open Prices, avec cache en mémoire, sans collecte continue ni écriture de quantités historiques en base.
+
+`DATA_MODE=demo` protège les anciens parcours et API synthétiques, distincts des sources publiques. `/changements` est une fiche pédagogique explicitement signalée. `COLLECTION_ENABLED=false` et `SCHEDULER_ENABLED=false` restent inchangés. Les mutations administratives restent refusées tant qu’une identité et des droits serveur qualifiés ne sont pas implémentés. Les instructions PostgreSQL et worker ci-dessous préparent une étape ultérieure.
 
 Le lockfile est issu d’une installation propre depuis npm et conservé dans le dépôt ; Docker et la CI l’utilisent en mode figé. Avant production : construire/tester les images Linux, vérifier la version réelle Coolify/Compose, tester les rôles SQL et restaurer une sauvegarde isolée. Aucun de ces contrôles n’est remplacé par les tests de calcul du prototype.
 

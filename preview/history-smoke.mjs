@@ -1,0 +1,67 @@
+import { build } from 'esbuild';
+import { strict as assert } from 'node:assert';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const code = '1234567890123';
+const location = { id: 1, name: 'Magasin A', city: 'Montpellier', lat: 43.61, lon: 3.87 };
+const price = (id, date, priceMinor, extra = {}) => ({ id, date, priceMinor, productCode: code, currency: 'EUR', pricePer: 'pack', location, sourceUrl: `https://prices.openfoodfacts.org/prices/${id}`, proofUrl: null, discount: false, discountKnown: true, ...extra });
+// Test fixtures only: these amounts are never shown by a public route.
+const observations = [
+  price(1, '2026-10-01', 100), price(2, '2026-10-11', 110), price(3, '2026-10-25', 120),
+  price(4, '2026-10-01', 80, { location: { ...location, id: 2, name: 'Magasin B' } }),
+  price(5, '2026-10-25', 90, { location: { ...location, id: 2, name: 'Magasin B' } }),
+  price(6, '2026-10-01', 900, { pricePer: 'kg' }), price(7, '2026-10-25', 920, { pricePer: 'kg' }),
+  price(8, '2026-10-01', 90, { discount: true }), price(9, '2026-10-25', 110, { discount: true }),
+  price(10, '2026-10-25', 50, { pricePer: 'unknown', discountKnown: false }),
+];
+const props = { observations, name: 'Produit de test', code, city: 'montpellier', cityLabel: 'Montpellier', checkedAt: '2026-12-01T10:00:00Z', hasMore: true, since: '2025-12-01' };
+const compiled = await build({
+  absWorkingDir: root, stdin: { contents: `import {createRoot} from 'react-dom/client';import {createElement} from 'react';import {ObservedPriceHistory} from './apps/web/src/components/observed-price-history';createRoot(document.getElementById('root')).render(createElement(ObservedPriceHistory,${JSON.stringify(props)}));`, resolveDir: root, sourcefile: 'history-smoke-entry.tsx' },
+  bundle: true, write: false, outfile: 'history-smoke.js', format: 'iife', platform: 'browser', jsx: 'automatic', tsconfig: 'tsconfig.base.json',
+  loader: { '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' },
+});
+const errors = [], virtualConsole = new VirtualConsole();
+virtualConsole.on('jsdomError', error => errors.push(error.message));
+virtualConsole.on('error', error => errors.push(String(error)));
+const dom = new JSDOM(`<!doctype html><div id="root"></div><script>${compiled.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`, { url: `https://foodprices.test/explorer/${code}?ville=montpellier`, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole });
+const { window } = dom, doc = window.document;
+let checks = 0;
+async function until(condition, label) { const start = Date.now(); while (!condition()) { if (Date.now() - start > 4000) throw new Error(`Historique : ${label}`); await new Promise(resolve => setTimeout(resolve, 10)); } checks++; }
+const button = label => [...doc.querySelectorAll('button')].find(item => item.textContent === label);
+const select = () => doc.querySelector('select');
+async function choose(predicate) { const option = [...select().options].find(item => predicate(item.textContent)); assert.ok(option); checks++; select().value = option.value; select().dispatchEvent(new window.Event('change', { bubbles: true })); await until(() => select().value === option.value && new URL(window.location.href).searchParams.get('groupe') === option.value, 'sélection du groupe et conservation URL'); }
+await until(() => Boolean(select()), 'rendu du sélecteur');
+assert.equal(doc.querySelectorAll('svg [role="button"]').length, 3); checks++;
+assert.ok(doc.body.textContent.includes('+20 %')); checks++;
+const firstPoint = doc.querySelector('svg [role="button"]');
+firstPoint.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+await until(() => firstPoint.getAttribute('aria-pressed') === 'true', 'sélection clavier du point');
+assert.equal(new URL(window.location.href).searchParams.get('releve'), '1'); checks++;
+assert.ok(doc.querySelector('a[href="https://prices.openfoodfacts.org/prices/1"]')); checks++;
+button('3 mois').click();
+await until(() => button('3 mois').getAttribute('aria-pressed') === 'true', 'période tactile');
+assert.equal(new URL(window.location.href).searchParams.get('periode'), '3m'); checks++;
+button('Partager cette vue').click();
+await until(() => Boolean(doc.querySelector('input[aria-label="Lien à copier"]')), 'partage sans API presse-papiers');
+const shared = new URL(doc.querySelector('input[aria-label="Lien à copier"]').value);
+assert.equal(shared.searchParams.get('ville'), 'montpellier'); checks++;
+assert.equal(shared.searchParams.get('periode'), '3m'); checks++;
+await choose(text => text.includes('Magasin B'));
+await until(() => doc.querySelector('h3')?.textContent === 'Magasin B', 'magasin isolé');
+assert.equal(doc.querySelectorAll('svg [role="button"]').length, 2); checks++;
+await choose(text => text.includes('€/kg'));
+await until(() => doc.querySelector('svg title')?.textContent?.includes('€/kg'), 'base unitaire distincte');
+assert.equal(doc.querySelectorAll('svg [role="button"]').length, 2); checks++;
+await choose(text => text.includes('paquet') && text.includes('promotion signalée') && !text.includes('sans promotion'));
+await until(() => doc.body.textContent.includes('ces points ne forment pas une série'), 'promotions non comparables');
+assert.equal(doc.querySelectorAll('svg path').length, 0); checks++;
+assert.ok(!doc.body.textContent.includes('Écart des montants observés')); checks++;
+assert.equal(select().options.length, 4); checks++;
+assert.equal(doc.querySelectorAll('tbody tr').length, 10); checks++;
+assert.ok(doc.body.textContent.includes('sélection est partielle')); checks++;
+assert.ok(doc.body.textContent.includes('Format au jour des relevés non confirmé')); checks++;
+assert.deepEqual(errors, []);
+window.close();
+console.log(`${checks} vérifications DOM de l’historique réussies (données de test, aucun réseau).`);
