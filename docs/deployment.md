@@ -4,7 +4,7 @@
 
 Le Compose prépare une première stack de démonstration. Il n’active pas une collecte réelle : les sources sont candidates, `DATA_MODE=demo`, `COLLECTION_ENABLED=false` et `SCHEDULER_ENABLED=false`. Les réponses du site/API portent le caractère démonstratif des valeurs. Les mutations administratives restent refusées tant qu’une identité et des droits serveur qualifiés ne sont pas implémentés.
 
-Avant production : installer proprement les dépendances avec accès npm, générer et revoir le lockfile, construire/tester les images Linux, vérifier la version réelle Coolify/Compose, tester les rôles SQL et restaurer une sauvegarde isolée. Aucun de ces contrôles n’est remplacé par les tests de calcul du prototype.
+Le lockfile est issu d’une installation propre depuis npm et conservé dans le dépôt ; Docker et la CI l’utilisent en mode figé. Avant production : construire/tester les images Linux, vérifier la version réelle Coolify/Compose, tester les rôles SQL et restaurer une sauvegarde isolée. Aucun de ces contrôles n’est remplacé par les tests de calcul du prototype.
 
 ## Configuration et secrets
 

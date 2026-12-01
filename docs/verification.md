@@ -1,5 +1,13 @@
 # Vérification de la première version
 
+## Mise à jour du 1er décembre 2026
+
+Le code est publié sur la branche `main` de `sthiefaine/foodprices`. Une copie de travail propre a permis une installation complète depuis npm, puis la génération Prisma, les 98 tests, tous les contrôles TypeScript et le build Next.js avec Turbopack. Ces contrôles ont réussi sans réutiliser les liens de dépendances de la première vérification.
+
+Le réglage des scripts d’installation a été adapté à pnpm 11 (`allowBuilds`). React et React DOM sont déclarés dans les dépendances de développement de l’aperçu autonome. Le lockfile est versionné et Docker/CI l’utilisent en mode figé. Le déploiement Coolify et les collectes réelles restent à réaliser.
+
+## Vérification initiale
+
 État au 30 novembre 2026. Dix agents distincts ont contribué à cette implémentation ; leurs travaux ont été intégrés et relus.
 
 ## Résultats exécutés

@@ -23,8 +23,7 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 11.13.0
-      # Switch to --frozen-lockfile after the first clean, reviewed install.
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @foodprices/db db:validate
       - run: pnpm db:generate
       - run: pnpm test

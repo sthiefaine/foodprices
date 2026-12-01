@@ -7,9 +7,8 @@ RUN npm install --global pnpm@11.13.0
 
 FROM base AS build
 COPY . .
-# A clean registry-backed install and reviewed lockfile are still required before
-# production. Local verification symlinks never enter this build context.
-RUN pnpm install --no-frozen-lockfile
+# Install the exact dependency graph committed with the source.
+RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @foodprices/db generate
 RUN mkdir -p apps/web/public
 ENV NEXT_TELEMETRY_DISABLED=1

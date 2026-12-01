@@ -12,7 +12,7 @@ Prérequis : Node.js 24 LTS, pnpm 11.13.0 et un accès au registre npm. La démo
 nvm use
 corepack enable
 corepack prepare pnpm@11.13.0 --activate
-pnpm install --no-frozen-lockfile
+pnpm install --frozen-lockfile
 pnpm db:generate
 pnpm dev
 ```
@@ -56,6 +56,6 @@ Le fichier `compose.yaml` reste la configuration de la future pile PostgreSQL/wo
 
 Voir [docs/deployment.md](docs/deployment.md) pour Coolify, les secrets, les rôles SQL, les migrations et les contrôles d’exploitation. Le service `web` est le seul service relié au domaine ; PostgreSQL n’a pas de port hôte. Le worker est dans le profil Compose `collectors` et reste désactivé.
 
-**Limites de validation de cette session :** l’accès au registre npm et au daemon Docker est restreint. Les dépendances locales utilisées par le coordinateur pour vérifier le code ne font pas partie de l’archive ni du Docker. Un install propre avec génération et revue du lockfile, le build des images Linux, l’intégration PostgreSQL/pg-boss et l’exercice de restauration doivent encore être exécutés dans un environnement autorisé.
+**Validation :** une installation propre depuis npm a été exécutée le 1er décembre 2026. Les 98 tests, les contrôles TypeScript, la génération Prisma et le build Next.js ont réussi sur cette installation. Le build des images Linux, l’intégration PostgreSQL/pg-boss et l’exercice de restauration restent à vérifier.
 
-Le fichier `pnpm-lock.yaml` devra être généré par une installation propre, puis revu et conservé. Remplacer ensuite les installations Docker/CI par `pnpm install --frozen-lockfile`. Verrouiller également les digests d’images retenus pour la production.
+Le fichier `pnpm-lock.yaml` issu de cette installation est conservé dans le dépôt. Docker et la CI utilisent `pnpm install --frozen-lockfile`. Les digests des images retenues pour la production restent à verrouiller.
