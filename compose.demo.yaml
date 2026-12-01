@@ -1,0 +1,42 @@
+name: foodprices-demo
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    init: true
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATA_MODE: demo
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      COLLECTION_ENABLED: "false"
+      SCHEDULER_ENABLED: "false"
+      MEDIA_ROOT: /data/foodprices/media
+    expose:
+      - "3000"
+    volumes:
+      - foodprices-media:/data/foodprices/media:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  foodprices-media:

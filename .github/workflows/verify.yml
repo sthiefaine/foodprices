@@ -1,0 +1,35 @@
+name: Verify foodprices
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATA_MODE: demo
+      COLLECTION_ENABLED: "false"
+      SCHEDULER_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.13.0
+      # Switch to --frozen-lockfile after the first clean, reviewed install.
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm --filter @foodprices/db db:validate
+      - run: pnpm db:generate
+      - run: pnpm test
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm preview:build
+      - run: pnpm preview:test
+      - run: pnpm worker:dry-run

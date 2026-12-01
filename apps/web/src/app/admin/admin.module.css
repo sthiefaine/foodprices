@@ -1,0 +1,23 @@
+.readonly { display:flex; align-items:flex-start; gap:1rem; border:1px solid #d7e7e5; background:#eff8f6; border-radius:1rem; padding:1.2rem 1.4rem; }
+.readonly strong { color:#155f5c; }
+.readonly p,.warning p { margin:.45rem 0 0; color:#50666b; line-height:1.6; }
+.lock { display:grid; place-items:center; flex:none; width:2.8rem; height:2.8rem; color:#087f7a; background:#ddf0ea; border-radius:.8rem; }
+.warning { border:1px solid #ebc9a0; background:#fff8ed; border-radius:1rem; padding:1.2rem; }
+.filters { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem; margin:0 0 1.25rem; }
+.filters label { color:#5b6d76; font-size:.9rem; font-weight:600; }
+.filters select { min-width:12rem; }
+.cellNote { display:block; color:#6b7c84; font-size:.85rem; margin-top:.3rem; font-weight:400; }
+.sourceLink { display:inline-flex; gap:.3rem; align-items:center; white-space:nowrap; color:#087f7a; font-weight:600; font-size:.9rem; }
+.gates { list-style:none; padding:0; margin:0; display:grid; gap:1.2rem; }
+.gates li { display:flex; gap:.85rem; align-items:flex-start; }
+.gates li>span { display:grid; place-items:center; flex:none; width:1.85rem; height:1.85rem; background:#e8f3ef; color:#087f7a; border-radius:50%; font-size:.85rem; font-weight:700; }
+.gates strong { display:block; padding-top:.15rem; }
+.gates p { margin:.4rem 0 0; color:#687982; font-size:.93rem; line-height:1.65; }
+.config { margin:0; }
+.config>div { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; padding:.85rem 0; border-bottom:1px solid #edf0f3; }
+.config dt { color:#687982; }
+.config dd { margin:0; text-align:right; font-weight:600; max-width:60%; }
+.footnote { margin:1.2rem 0; color:#687982; font-size:.9rem; line-height:1.65; }
+.apiPanel { display:flex; align-items:center; justify-content:space-between; gap:1.5rem; }
+.apiLinks { display:flex; gap:.6rem; flex-wrap:wrap; flex:none; max-width:45%; }
+@media(max-width:760px) { .readonly { padding:1rem; } .apiPanel { display:block; } .apiLinks { max-width:none; margin-top:1rem; } .filters { align-items:stretch; } .filters label { width:100%; } .filters select { flex:1; min-width:0; } }

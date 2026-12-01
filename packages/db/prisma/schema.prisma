@@ -1,0 +1,516 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum QualificationStatus {
+  CANDIDATE
+  QUALIFIED
+  SUSPENDED
+}
+
+enum QuantityDimension {
+  MASS
+  VOLUME
+  COUNT
+}
+
+enum SalesChannel {
+  DRIVE
+  PEDESTRIAN_PICKUP
+  STORE_PICKUP
+  DELIVERY
+  SHELF
+}
+
+enum RunStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  MISSED
+}
+
+enum Availability {
+  AVAILABLE
+  OUT_OF_STOCK
+  NOT_LISTED
+  UNKNOWN
+}
+
+enum TechnicalStatus {
+  SUCCESS
+  ACCESS_DENIED
+  PARSE_ERROR
+  CONTEXT_MISMATCH
+  NETWORK_ERROR
+  NOT_ATTEMPTED
+}
+
+enum ReviewStatus {
+  CANDIDATE
+  PROBABLE
+  VALIDATED
+  REJECTED
+}
+
+enum PublicationStatus {
+  PRIVATE
+  PUBLISHED
+  WITHDRAWN
+}
+
+enum UnitPriceBasis {
+  KG_NET
+  KG_DRAINED
+  L
+  ITEM
+}
+
+enum SeriesFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  ANNUAL
+}
+
+enum CommodityKind {
+  SPOT
+  INDEX
+  FUTURE
+  FARMGATE
+  MARKET_INDICATOR
+}
+
+enum IngredientRelationship {
+  SAME_MATERIAL
+  UPSTREAM_TRANSFORMED
+  BROAD_PROXY
+}
+
+enum AdminRole {
+  ADMIN
+  REVIEWER
+}
+
+model City {
+  id          String  @id
+  name        String
+  region      String
+  description String?
+  stores      Store[]
+
+  @@map("cities")
+}
+
+model Retailer {
+  id      String  @id
+  name    String
+  stores  Store[]
+  products ProductLine[]
+
+  @@map("retailers")
+}
+
+model Store {
+  id                String              @id
+  retailerId        String              @map("retailer_id")
+  externalStoreId   String              @map("external_store_id")
+  cityId            String              @map("city_id")
+  name              String
+  commune           String
+  communeCode       String?             @map("commune_code")
+  address           String?
+  sourceUrl         String              @map("source_url")
+  phase             String              @default("core")
+  status            QualificationStatus @default(CANDIDATE)
+  qualificationNote String?             @map("qualification_note")
+  retailer          Retailer            @relation(fields: [retailerId], references: [id], onDelete: Restrict)
+  city              City                @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  contexts          SalesContext[]
+
+  @@unique([retailerId, externalStoreId])
+  @@index([cityId, retailerId])
+  @@map("stores")
+}
+
+model SalesContext {
+  id                 String              @id
+  storeId            String              @map("store_id")
+  channel            SalesChannel
+  contextKey         String              @unique @map("context_key")
+  sourceCatalogueId  String?             @map("source_catalogue_id")
+  preparationSiteId  String?             @map("preparation_site_id")
+  status             QualificationStatus @default(CANDIDATE)
+  qualifiedAt        DateTime?           @db.Timestamptz(3) @map("qualified_at")
+  store              Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  offers             Offer[]
+  runs               CollectionRun[]
+
+  @@index([storeId, channel])
+  @@map("sales_contexts")
+}
+
+model ComparisonFamily {
+  id         String            @id
+  name       String
+  criteria   Json
+  dimension  QuantityDimension
+  products   ProductLine[]
+
+  @@map("comparison_families")
+}
+
+model ProductLine {
+  id                     String              @id
+  slug                   String              @unique
+  familyId               String              @map("family_id")
+  retailerId             String?             @map("retailer_id")
+  name                   String
+  brand                  String
+  recipe                 String?
+  mdd                    Boolean             @default(false)
+  status                 QualificationStatus @default(CANDIDATE)
+  candidateSpecification Json                @map("candidate_specification")
+  family                 ComparisonFamily    @relation(fields: [familyId], references: [id], onDelete: Restrict)
+  retailer               Retailer?           @relation(fields: [retailerId], references: [id], onDelete: Restrict)
+  packs                  PackVersion[]
+
+  @@index([familyId, brand])
+  @@map("product_lines")
+}
+
+/// Observed version only: candidate package quantities are not evidence.
+model PackVersion {
+  id               String            @id @default(cuid())
+  productLineId    String            @map("product_line_id")
+  version          Int
+  dimension        QuantityDimension
+  netQuantity      Decimal           @db.Decimal(18, 6) @map("net_quantity")
+  drainedQuantity  Decimal?          @db.Decimal(18, 6) @map("drained_quantity")
+  unitCount        Int?              @map("unit_count")
+  quantityPerUnit  Decimal?          @db.Decimal(18, 6) @map("quantity_per_unit")
+  declaredText     String            @map("declared_text")
+  recipeSnapshot   String?           @map("recipe_snapshot")
+  proofId          String            @map("proof_id")
+  acquiredAt       DateTime          @db.Timestamptz(3) @map("acquired_at")
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3) @map("created_at")
+  product          ProductLine       @relation(fields: [productLineId], references: [id], onDelete: Restrict)
+  proof            Proof             @relation("PackProof", fields: [proofId], references: [id], onDelete: Restrict)
+  identifiers      PackIdentifier[]
+  observations     PriceObservation[]
+  ingredientLinks  IngredientLink[]
+
+  @@unique([productLineId, version])
+  @@map("pack_versions")
+}
+
+model Identifier {
+  id       String           @id @default(cuid())
+  type     String
+  value    String
+  issuer   String           @default("GS1")
+  packs    PackIdentifier[]
+
+  @@unique([type, issuer, value])
+  @@map("identifiers")
+}
+
+/// A GTIN may have conflicting claims; the claim is reviewed, never overwritten.
+model PackIdentifier {
+  id            String       @id @default(cuid())
+  packVersionId String       @map("pack_version_id")
+  identifierId  String       @map("identifier_id")
+  proofId       String       @map("proof_id")
+  status        ReviewStatus @default(CANDIDATE)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3) @map("created_at")
+  pack          PackVersion  @relation(fields: [packVersionId], references: [id], onDelete: Restrict)
+  identifier    Identifier   @relation(fields: [identifierId], references: [id], onDelete: Restrict)
+  proof         Proof        @relation("IdentifierProof", fields: [proofId], references: [id], onDelete: Restrict)
+
+  @@unique([packVersionId, identifierId, proofId])
+  @@index([identifierId])
+  @@map("pack_identifiers")
+}
+
+model Offer {
+  id                String             @id @default(cuid())
+  salesContextId    String             @map("sales_context_id")
+  externalListingId String             @map("external_listing_id")
+  sourceUrl         String             @map("source_url")
+  active            Boolean            @default(true)
+  context           SalesContext       @relation(fields: [salesContextId], references: [id], onDelete: Restrict)
+  observations      PriceObservation[]
+
+  @@unique([salesContextId, externalListingId])
+  @@map("offers")
+}
+
+model CollectionRun {
+  id               String              @id @default(cuid())
+  logicalKey       String              @unique @map("logical_key")
+  connector        String
+  salesContextId   String              @map("sales_context_id")
+  scheduledAt      DateTime            @db.Timestamptz(3) @map("scheduled_at")
+  status           RunStatus           @default(PENDING)
+  expectedOffers   Int                 @default(0) @map("expected_offers")
+  successfulOffers Int                 @default(0) @map("successful_offers")
+  startedAt        DateTime?           @db.Timestamptz(3) @map("started_at")
+  finishedAt       DateTime?           @db.Timestamptz(3) @map("finished_at")
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3) @map("created_at")
+  context          SalesContext        @relation(fields: [salesContextId], references: [id], onDelete: Restrict)
+  attempts         CollectionAttempt[]
+  observations     PriceObservation[]
+
+  @@index([status, scheduledAt])
+  @@map("collection_runs")
+}
+
+model CollectionAttempt {
+  id            String          @id @default(cuid())
+  runId         String          @map("run_id")
+  number        Int
+  parserVersion String          @map("parser_version")
+  status        TechnicalStatus
+  startedAt     DateTime        @db.Timestamptz(3) @map("started_at")
+  finishedAt    DateTime?       @db.Timestamptz(3) @map("finished_at")
+  errorCode     String?         @map("error_code")
+  run           CollectionRun   @relation(fields: [runId], references: [id], onDelete: Restrict)
+
+  @@unique([runId, number])
+  @@map("collection_attempts")
+}
+
+/// Immutable observation; a correction is an ObservationRevision row.
+model PriceObservation {
+  id                      String                @id @default(cuid())
+  runId                   String                @map("run_id")
+  offerId                 String                @map("offer_id")
+  packVersionId           String?               @map("pack_version_id")
+  proofId                 String                @map("proof_id")
+  observedAt              DateTime              @db.Timestamptz(3) @map("observed_at")
+  acquiredAt              DateTime              @db.Timestamptz(3) @map("acquired_at")
+  currency                String                @default("EUR") @db.Char(3)
+  payableMinor            Int?                  @map("payable_minor")
+  regularMinor            Int?                  @map("regular_minor")
+  quantityValue           Decimal?              @db.Decimal(18, 6) @map("quantity_value")
+  quantityDimension       QuantityDimension?    @map("quantity_dimension")
+  drainedQuantity         Decimal?              @db.Decimal(18, 6) @map("drained_quantity")
+  quantityRaw             String?               @map("quantity_raw")
+  observedGtin            String?               @map("observed_gtin")
+  unitPriceBasis          UnitPriceBasis?       @map("unit_price_basis")
+  sourceUnitPrice         Decimal?              @db.Decimal(24, 10) @map("source_unit_price")
+  availability            Availability
+  technicalStatus         TechnicalStatus       @map("technical_status")
+  normalizationVersion    String                @map("normalization_version")
+  isDemo                  Boolean               @default(false) @map("is_demo")
+  run                     CollectionRun         @relation(fields: [runId], references: [id], onDelete: Restrict)
+  offer                   Offer                 @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  pack                    PackVersion?          @relation(fields: [packVersionId], references: [id], onDelete: Restrict)
+  proof                   Proof                 @relation("ObservationProof", fields: [proofId], references: [id], onDelete: Restrict)
+  promotions              Promotion[]
+  revisions               ObservationRevision[]
+
+  @@unique([runId, offerId])
+  @@index([offerId, observedAt(sort: Desc)])
+  @@index([acquiredAt])
+  @@map("price_observations")
+}
+
+model Promotion {
+  id                String           @id @default(cuid())
+  observationId     String           @map("observation_id")
+  mechanism         String
+  minimumUnits      Int              @default(1) @map("minimum_units")
+  immediateMinor    Int?             @map("immediate_minor")
+  loyaltyMinor      Int?             @map("loyalty_minor")
+  terms             Json
+  validFrom         DateTime?        @db.Timestamptz(3) @map("valid_from")
+  validUntil        DateTime?        @db.Timestamptz(3) @map("valid_until")
+  observation       PriceObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
+
+  @@index([observationId])
+  @@map("promotions")
+}
+
+/// Visibility belongs to each proof reference, not to its storage hash.
+model Proof {
+  id                    String                 @id @default(cuid())
+  sourceUrl             String                 @map("source_url")
+  storageKey            String                 @map("storage_key")
+  sha256                String                 @db.Char(64)
+  mimeType              String                 @map("mime_type")
+  sizeBytes             Int                    @map("size_bytes")
+  parserVersion         String                 @map("parser_version")
+  acquiredAt            DateTime               @db.Timestamptz(3) @map("acquired_at")
+  publicationStatus     PublicationStatus      @default(PRIVATE) @map("publication_status")
+  license               String?
+  attribution           String?
+  packs                 PackVersion[]          @relation("PackProof")
+  identifiers           PackIdentifier[]       @relation("IdentifierProof")
+  observations          PriceObservation[]     @relation("ObservationProof")
+  revisions             ObservationRevision[]  @relation("RevisionProof")
+  ingredientLinks       IngredientLink[]       @relation("IngredientProof")
+
+  @@index([sha256])
+  @@map("proofs")
+}
+
+model ObservationRevision {
+  id              String           @id @default(cuid())
+  observationId   String           @map("observation_id")
+  revisionNumber  Int              @map("revision_number")
+  correctedValues Json             @map("corrected_values")
+  proofId         String           @map("proof_id")
+  reason          String
+  actorId         String           @map("actor_id")
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3) @map("created_at")
+  observation     PriceObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
+  proof           Proof            @relation("RevisionProof", fields: [proofId], references: [id], onDelete: Restrict)
+
+  @@unique([observationId, revisionNumber])
+  @@index([createdAt])
+  @@map("observation_revisions")
+}
+
+model CommoditySeries {
+  id                  String                 @id
+  provider            String
+  externalSeriesId    String                 @map("external_series_id")
+  name                String
+  ingredient          String
+  quality             String?
+  market              String?
+  geography           String?
+  commercialStage     String?                @map("commercial_stage")
+  nativeUnit          String                 @map("native_unit")
+  currency            String                 @db.Char(3)
+  frequency           SeriesFrequency
+  kind                CommodityKind          @default(MARKET_INDICATOR)
+  sourceUrl           String                 @map("source_url")
+  license             String?
+  licenseVerifiedAt   DateTime?              @db.Timestamptz(3) @map("license_verified_at")
+  qualificationStatus QualificationStatus    @default(CANDIDATE) @map("qualification_status")
+  observations        CommodityObservation[]
+  ingredientLinks     IngredientLink[]
+
+  @@unique([provider, externalSeriesId])
+  @@map("commodity_series")
+}
+
+model CommodityPublication {
+  id                String                 @id @default(cuid())
+  provider          String
+  sourceUrl         String                 @map("source_url")
+  storageKey        String                 @map("storage_key")
+  sha256            String                 @db.Char(64)
+  sourcePublishedAt DateTime?              @db.Timestamptz(3) @map("source_published_at")
+  acquiredAt        DateTime               @db.Timestamptz(3) @map("acquired_at")
+  parserVersion     String                 @map("parser_version")
+  observations      CommodityObservation[]
+
+  @@unique([provider, sha256])
+  @@map("commodity_publications")
+}
+
+model CommodityObservation {
+  id                String               @id @default(cuid())
+  seriesId          String               @map("series_id")
+  publicationId     String               @map("publication_id")
+  periodStart       DateTime             @db.Date @map("period_start")
+  periodEnd         DateTime             @db.Date @map("period_end")
+  nativeValue       Decimal?             @db.Decimal(24, 10) @map("native_value")
+  sourceStatus      String?              @map("source_status")
+  acquiredAt        DateTime             @db.Timestamptz(3) @map("acquired_at")
+  series            CommoditySeries      @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  publication       CommodityPublication @relation(fields: [publicationId], references: [id], onDelete: Restrict)
+
+  @@unique([seriesId, periodStart, periodEnd, publicationId])
+  @@index([seriesId, periodStart(sort: Desc), acquiredAt(sort: Desc)])
+  @@map("commodity_observations")
+}
+
+model IngredientLink {
+  id                 String                 @id @default(cuid())
+  packVersionId      String                 @map("pack_version_id")
+  seriesId           String                 @map("series_id")
+  proofId            String                 @map("proof_id")
+  ingredient         String
+  declaredProportion Decimal?               @db.Decimal(8, 5) @map("declared_proportion")
+  relationship       IngredientRelationship
+  justification      String
+  status             ReviewStatus           @default(CANDIDATE)
+  validFrom          DateTime               @db.Timestamptz(3) @map("valid_from")
+  validUntil         DateTime?              @db.Timestamptz(3) @map("valid_until")
+  createdAt          DateTime               @default(now()) @db.Timestamptz(3) @map("created_at")
+  reviewerId         String?                @map("reviewer_id")
+  pack               PackVersion            @relation(fields: [packVersionId], references: [id], onDelete: Restrict)
+  series             CommoditySeries        @relation(fields: [seriesId], references: [id], onDelete: Restrict)
+  proof              Proof                  @relation("IngredientProof", fields: [proofId], references: [id], onDelete: Restrict)
+
+  @@index([packVersionId, seriesId, createdAt])
+  @@map("ingredient_links")
+}
+
+/// Publication and review decisions are append-only and time bounded in asOf views.
+model ReviewDecision {
+  id               String            @id @default(cuid())
+  subjectType      String            @map("subject_type")
+  subjectId        String            @map("subject_id")
+  expectedRevision Int               @map("expected_revision")
+  outcome          ReviewStatus
+  publication      PublicationStatus @default(PRIVATE)
+  reason           String
+  actorId          String            @map("actor_id")
+  createdAt        DateTime          @default(now()) @db.Timestamptz(3) @map("created_at")
+
+  @@unique([subjectType, subjectId, expectedRevision])
+  @@index([subjectType, subjectId, createdAt])
+  @@map("review_decisions")
+}
+
+model OutboxEvent {
+  id           String    @id @default(cuid())
+  type         String
+  payload      Json
+  dedupeKey    String    @unique @map("dedupe_key")
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  dispatchedAt DateTime? @db.Timestamptz(3) @map("dispatched_at")
+  attempts     Int       @default(0)
+  lastError    String?   @map("last_error")
+
+  @@index([dispatchedAt, createdAt])
+  @@map("outbox_events")
+}
+
+/// Bootstrap identities explicitly. There is no automatic first-login admin.
+model AdminIdentity {
+  id        String         @id @default(cuid())
+  provider  String
+  subject   String
+  role      AdminRole
+  disabled  Boolean        @default(false)
+  createdAt DateTime       @default(now()) @db.Timestamptz(3) @map("created_at")
+  sessions  AdminSession[]
+
+  @@unique([provider, subject])
+  @@map("admin_identities")
+}
+
+/// Store only token hashes; provider access tokens are not needed for this app.
+model AdminSession {
+  id         String        @id @default(cuid())
+  identityId String        @map("identity_id")
+  tokenHash  String        @unique @db.Char(64) @map("token_hash")
+  expiresAt  DateTime      @db.Timestamptz(3) @map("expires_at")
+  revokedAt  DateTime?     @db.Timestamptz(3) @map("revoked_at")
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3) @map("created_at")
+  identity   AdminIdentity @relation(fields: [identityId], references: [id], onDelete: Restrict)
+
+  @@index([identityId, expiresAt])
+  @@map("admin_sessions")
+}

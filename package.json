@@ -1,0 +1,34 @@
+{
+  "name": "foodprices",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.13.0",
+  "engines": { "node": ">=24.11.0 <25" },
+  "scripts": {
+    "dev": "pnpm --filter @foodprices/web dev",
+    "build": "pnpm --filter @foodprices/web build",
+    "start": "pnpm --filter @foodprices/web start",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json && tsc --noEmit -p packages/db/tsconfig.json && tsc --noEmit -p packages/connectors/tsconfig.json && tsc --noEmit -p apps/worker/tsconfig.json",
+    "preview:build": "node preview/build.mjs",
+    "preview:test": "node preview/smoke.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "worker": "pnpm --filter @foodprices/worker start",
+    "worker:dry-run": "pnpm --filter @foodprices/worker dry-run",
+    "db:generate": "pnpm --filter @foodprices/db generate",
+    "db:migrate": "pnpm --filter @foodprices/db migrate",
+    "db:seed": "pnpm --filter @foodprices/db seed",
+    "verify": "pnpm test && pnpm typecheck && pnpm build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0",
+    "tsx": "^4.20.0",
+    "esbuild": "0.28.2",
+    "jsdom": "29.1.1"
+  }
+}

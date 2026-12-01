@@ -1,0 +1,124 @@
+name: foodprices
+
+x-application: &application
+  init: true
+  restart: unless-stopped
+  networks: [foodprices]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    <<: *application
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-foodprices}
+      POSTGRES_USER: ${POSTGRES_USER:-foodprices_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Renseigner POSTGRES_PASSWORD}
+    volumes:
+      - foodprices-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  migrate:
+    <<: *application
+    build:
+      context: .
+      target: operations
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL_MIGRATION: ${DATABASE_URL_MIGRATION:?Renseigner DATABASE_URL_MIGRATION}
+      DB_WEB_PASSWORD: ${DB_WEB_PASSWORD:?Renseigner DB_WEB_PASSWORD}
+      DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD:?Renseigner DB_WORKER_PASSWORD}
+      PGBOSS_SCHEMA: ${PGBOSS_SCHEMA:-pgboss}
+      MEDIA_ROOT: /data/foodprices/media
+    volumes:
+      - foodprices-media:/data/foodprices/media
+    command: [node, scripts/migrate-and-bootstrap.mjs]
+
+  web:
+    <<: *application
+    build:
+      context: .
+      target: web
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      DATA_MODE: ${DATA_MODE:-demo}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      DATABASE_URL_WEB: ${DATABASE_URL_WEB:?Renseigner DATABASE_URL_WEB}
+      MEDIA_ROOT: /data/foodprices/media
+    expose: ["3000"]
+    volumes:
+      - foodprices-media:/data/foodprices/media:ro
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  worker:
+    <<: *application
+    profiles: [collectors]
+    build:
+      context: .
+      target: worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      DATABASE_URL_WORKER: ${DATABASE_URL_WORKER:?Renseigner DATABASE_URL_WORKER}
+      COLLECTION_ENABLED: ${COLLECTION_ENABLED:-false}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-false}
+      PGBOSS_SCHEMA: ${PGBOSS_SCHEMA:-pgboss}
+      WORKER_HEARTBEAT_PATH: /tmp/foodprices-worker-heartbeat.json
+      MEDIA_ROOT: /data/foodprices/media
+    volumes:
+      - foodprices-media:/data/foodprices/media
+    healthcheck:
+      test: [CMD, node, -e, "const f=require('node:fs');try{const h=JSON.parse(f.readFileSync('/tmp/foodprices-worker-heartbeat.json','utf8'));process.exit(Date.now()-Date.parse(h.timestamp)<90000?0:1)}catch{process.exit(1)}"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    stop_grace_period: 45s
+
+  backup:
+    <<: *application
+    profiles: [ops]
+    image: postgres:17-bookworm
+    restart: "no"
+    environment:
+      DATABASE_URL_MIGRATION: ${DATABASE_URL_MIGRATION:?Renseigner DATABASE_URL_MIGRATION}
+      BACKUP_TARGET_DIR: /backups
+      APP_VERSION: ${APP_VERSION:-development}
+      CONFIRM_MEDIA_QUIESCED: "false"
+    entrypoint: [/bin/sh, /operations/backup.sh]
+    volumes:
+      - ./scripts/backup.sh:/operations/backup.sh:ro
+      - foodprices-media:/data/foodprices/media:ro
+      - foodprices-backups:/backups
+
+networks:
+  foodprices:
+    driver: bridge
+
+volumes:
+  foodprices-pgdata:
+  foodprices-media:
+  foodprices-backups:

@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+coverage/
+dist/
+*.tsbuildinfo
+packages/db/src/generated/
+/data/
+/output/
+/.pnpm-store/
+/.cache/
+.DS_Store
+playwright-report/
+test-results/
