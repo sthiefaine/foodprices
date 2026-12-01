@@ -13,7 +13,9 @@ const result=await build({
     api.onResolve({filter:/^next\/navigation$/},()=>({path:path.join(root,'preview/src/navigation.tsx')}));
   }}]
 });
-const js=result.outputFiles.find(f=>f.path.endsWith('.js'))?.text??'';
+// Only the offline preview embeds this reference; the production site serves a normal JPEG URL.
+const referencePhoto=await readFile(path.join(root,'apps/web/public/reference/lays-source-2026-11-30.jpg'));
+const js=(result.outputFiles.find(f=>f.path.endsWith('.js'))?.text??'').replaceAll('/reference/lays-source-2026-11-30.jpg',`data:image/jpeg;base64,${referencePhoto.toString('base64')}`);
 const css=result.outputFiles.find(f=>f.path.endsWith('.css'))?.text??'';
 const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>foodprices · Aperçu de démonstration</title><style>${css.replaceAll('</style','<\\/style')}</style></head><body><div id="root"></div><script>${js.replaceAll('</script','<\\/script')}</script></body></html>`;
 await mkdir(path.join(root,'output/preview'),{recursive:true});

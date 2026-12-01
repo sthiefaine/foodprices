@@ -12,6 +12,7 @@ const observations = [
   price(1, '2026-10-01', 100), price(2, '2026-10-11', 110), price(3, '2026-10-25', 120),
   price(4, '2026-10-01', 80, { location: { ...location, id: 2, name: 'Magasin B' } }),
   price(5, '2026-10-25', 90, { location: { ...location, id: 2, name: 'Magasin B' } }),
+  price(11, '2026-10-25', 95, { location: { ...location, id: 2, name: 'Magasin B' } }),
   price(6, '2026-10-01', 900, { pricePer: 'kg' }), price(7, '2026-10-25', 920, { pricePer: 'kg' }),
   price(8, '2026-10-01', 90, { discount: true }), price(9, '2026-10-25', 110, { discount: true }),
   price(10, '2026-10-25', 50, { pricePer: 'unknown', discountKnown: false }),
@@ -38,6 +39,10 @@ async function choose(predicate) { const option = [...select().options].find(ite
 await until(() => Boolean(select()), 'rendu du sélecteur');
 assert.equal(doc.querySelectorAll('svg [role="button"]').length, 3); checks++;
 assert.ok(doc.body.textContent.includes('+20 %')); checks++;
+button('Barres').click();
+await until(() => doc.querySelector('svg')?.getAttribute('data-view') === 'barres', 'bouton affichant réellement les barres');
+assert.equal(doc.querySelectorAll('svg rect').length, 3); checks++;
+assert.equal(new URL(window.location.href).searchParams.get('vue'), 'barres'); checks++;
 const firstPoint = doc.querySelector('svg [role="button"]');
 firstPoint.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 await until(() => firstPoint.getAttribute('aria-pressed') === 'true', 'sélection clavier du point');
@@ -51,18 +56,22 @@ await until(() => Boolean(doc.querySelector('input[aria-label="Lien à copier"]'
 const shared = new URL(doc.querySelector('input[aria-label="Lien à copier"]').value);
 assert.equal(shared.searchParams.get('ville'), 'montpellier'); checks++;
 assert.equal(shared.searchParams.get('periode'), '3m'); checks++;
+assert.equal(shared.searchParams.get('vue'), 'barres'); checks++;
 await choose(text => text.includes('Magasin B'));
 await until(() => doc.querySelector('h3')?.textContent === 'Magasin B', 'magasin isolé');
-assert.equal(doc.querySelectorAll('svg [role="button"]').length, 2); checks++;
+assert.equal(doc.querySelectorAll('svg [role="button"]').length, 3); checks++;
+const sameDayBars = [...doc.querySelectorAll('svg rect')].map(item => Number(item.getAttribute('x')));
+assert.equal(new Set(sameDayBars).size, 3); checks++;
+assert.ok(!doc.body.textContent.includes('Écart des montants observés')); checks++;
 await choose(text => text.includes('€/kg'));
 await until(() => doc.querySelector('svg title')?.textContent?.includes('€/kg'), 'base unitaire distincte');
 assert.equal(doc.querySelectorAll('svg [role="button"]').length, 2); checks++;
 await choose(text => text.includes('paquet') && text.includes('promotion signalée') && !text.includes('sans promotion'));
-await until(() => doc.body.textContent.includes('ces points ne forment pas une série'), 'promotions non comparables');
+await until(() => doc.body.textContent.includes('ne forment pas une série'), 'promotions non comparables');
 assert.equal(doc.querySelectorAll('svg path').length, 0); checks++;
 assert.ok(!doc.body.textContent.includes('Écart des montants observés')); checks++;
 assert.equal(select().options.length, 4); checks++;
-assert.equal(doc.querySelectorAll('tbody tr').length, 10); checks++;
+assert.equal(doc.querySelectorAll('tbody tr').length, 11); checks++;
 assert.ok(doc.body.textContent.includes('sélection est partielle')); checks++;
 assert.ok(doc.body.textContent.includes('Format au jour des relevés non confirmé')); checks++;
 window.close();

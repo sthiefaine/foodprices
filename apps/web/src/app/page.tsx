@@ -3,13 +3,8 @@ import { Suspense } from 'react';
 import { cities } from '@foodprices/data';
 import { Icon } from '@/components/ui';
 import { RecentPrices } from '@/components/recent-prices';
+import { QuickExplore } from '@/components/quick-explore';
 import styles from './overview.module.css';
-
-const essentials = [
-  { label: 'Huile', query: 'huile' },
-  { label: 'Flocons d’avoine', query: 'flocons avoine' },
-  { label: 'Yaourt nature', query: 'yaourt nature' },
-] as const;
 
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ ville?: string | string[] }> }) {
   const params = await searchParams;
@@ -20,23 +15,26 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     <section className={styles.intro} aria-labelledby="home-title">
       <div className={styles.introHeading}>
         <p className={styles.eyebrow}>PRIX ALIMENTAIRES · {city.label.toLocaleUpperCase('fr-FR')}</p>
-        <h1 id="home-title">Rechercher un produit</h1>
-        <p className={styles.subtitle}>Son format, son prix, et la date du relevé.</p>
+        <h1 id="home-title">Qu’est-ce qu’on regarde ?</h1>
       </div>
+      <QuickExplore city={city.id} />
       <form className={styles.search} action="/explorer" method="get" role="search" aria-label="Rechercher un produit" key={city.id}>
         <input type="hidden" name="ville" value={city.id} />
-        <label className={styles.searchInput}><Icon name="search" size={22} /><span className="sr-only">Nom du produit ou code-barres</span><input id="home-search" type="search" name="q" maxLength={100} placeholder="Nom, marque ou code-barres" autoComplete="off" /></label>
+        <label className={styles.searchInput}><Icon name="search" size={22} /><span className="sr-only">Nom du produit ou code-barres</span><input id="home-search" type="search" name="q" maxLength={100} placeholder="Ou un autre produit, une marque, un code-barres…" autoComplete="off" /></label>
         <button type="submit" className={styles.searchButton}>Rechercher<Icon name="chevronRight" size={18} /></button>
       </form>
-      <div className={styles.quickSearches}><span>À chercher :</span>{essentials.map((item) => <Link prefetch={false} href={`/explorer?${new URLSearchParams({ ville: city.id, q: item.query })}`} key={item.query}>{item.label}</Link>)}</div>
     </section>
     <Suspense fallback={<section className={styles.recentLoading} role="status" aria-live="polite"><span className={styles.loadingLine} aria-hidden="true" /><p>Consultation des relevés autour de {city.label}…</p></section>}><RecentPrices city={city.id} /></Suspense>
     <section className={styles.graphicFeature} aria-labelledby="graphic-title">
       <div className={styles.featureText}>
-        <p className={styles.eyebrow}>LIRE UN CHANGEMENT DE FORMAT</p>
-        <h2 id="graphic-title">Moins de contenu.<br />Quel effet sur le prix ?</h2>
-        <p>Les quantités et les prix, réunis dans une fiche graphique.</p>
-        <Link prefetch={false} className={styles.featureLink} href={`/changements?ville=${city.id}`}>Ouvrir la fiche pédagogique<Icon name="chevronRight" size={18} /></Link>
+        <p className={styles.eyebrow}>FICHE PÉDAGOGIQUE</p>
+        <h2 id="graphic-title">Choisissez une vue</h2>
+        <p>Un même exemple, trois façons de le lire.</p>
+        <div className={styles.viewChoices} aria-label="Ouvrir une vue de l’exemple pédagogique">
+          <Link prefetch={false} href={`/changements?ville=${city.id}&vue=courbes&mesure=paquet`}><Icon name="chart" size={20} />Courbes</Link>
+          <Link prefetch={false} href={`/changements?ville=${city.id}&vue=barres&mesure=paquet`}><Icon name="overview" size={20} />Barres</Link>
+          <Link prefetch={false} href={`/changements?ville=${city.id}&vue=formats&mesure=kilo`}><Icon name="products" size={20} />Formats</Link>
+        </div>
       </div>
       <div className={styles.formatComparison}>
         <span className={styles.exampleBadge}>Exemple pédagogique · données illustratives</span>

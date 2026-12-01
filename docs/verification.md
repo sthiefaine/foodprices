@@ -1,5 +1,13 @@
 # Vérification de foodprices
 
+## Boutons et graphiques de référence — 1er décembre 2026
+
+- Accueil à trois gros boutons ouvrant directement les résultats réels, sans parcours à étapes.
+- Fiche Lay’s : 13 dates et valeurs transcrites de la référence utilisateur, photos des deux emballages extraites par CSS de l’image primaire attribuée. Vues Courbes, Barres et Avant/après, mesures paquet/kilo, diffusion séparée en option, sélection accessible des dates et export SVG de la scène active.
+- Historique réel : Points/Barres, vue partagée dans l’URL, observations du même jour distinctes, commandes précédent/suivant et largeur adaptée au mobile.
+- Validation : 141 tests, 58 contrôles DOM de parcours et 39 contrôles DOM/hydratation de l’historique ; types et build Next.js de production avec Webpack. Contrôle Chrome local : photos chargées, changement de vue fonctionnel, aucun débordement à 320 px et aucune erreur console observée.
+- À la demande de l’utilisateur, les cycles suivants se terminent par commit et push sans surveiller Coolify. Aucune réussite de déploiement n’est déduite d’un push.
+
 ## Refonte éditoriale et fiches graphiques — 1er décembre 2026
 
 Six agents ont implémenté et relu la refonte à partir du panel simulé de douze profils. Aucun entretien avec des consommatrices réelles n’est revendiqué.
