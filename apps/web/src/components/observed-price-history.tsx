@@ -28,6 +28,7 @@ export function ObservedPriceHistory({ observations, name, code, city, cityLabel
   const svgRef = useRef<SVGSVGElement>(null);
   const id = useId().replaceAll(':', '');
   const group = groups.find(item => item.key === groupKey) ?? defaultGroup;
+  const latestObservation = [...observations].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0];
   const cutoff = new Date(checkedAt);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - (period === '3m' ? 3 : period === '6m' ? 6 : 12));
   const cutoffDate = cutoff.toISOString().slice(0, 10);
@@ -72,7 +73,7 @@ export function ObservedPriceHistory({ observations, name, code, city, cityLabel
     try {
       if (navigator.share) { await navigator.share({ title: `${name} · relevés autour de ${cityLabel}`, url }); return; }
       setSharedUrl(url);
-      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setFeedback('Lien copié avec le magasin et la période.'); }
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(url); setFeedback(group ? 'Lien copié avec le magasin et la période.' : 'Lien de la fiche copié.'); }
       else setFeedback('Copiez le lien ci-dessous.');
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) { setSharedUrl(url); setFeedback('Copiez le lien ci-dessous.'); }
@@ -110,17 +111,24 @@ export function ObservedPriceHistory({ observations, name, code, city, cityLabel
       <p className={styles.chartHint}>{group.discount ? 'Les conditions des promotions ne sont pas documentées : ces points ne forment pas une série d’offres équivalentes.' : distinctDates < 3 ? 'Comparaison de relevés datés ; historique insuffisant pour tracer une tendance.' : 'Chaque point est un relevé. Les périodes sans observation restent inconnues.'}</p>
       <div className={styles.plotScroll} tabIndex={0} role="region" aria-label="Graphique des prix observés, défilement horizontal possible">
         <svg ref={svgRef} className={styles.plot} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-labelledby={`${id}-title ${id}-desc`} xmlns="http://www.w3.org/2000/svg">
-          <title id={`${id}-title`}>{unitLabel(group.pricePer)} — {group.location.name}</title><desc id={`${id}-desc`}>{points.length} observations du {observedDate(first.date)} au {observedDate(last.date)}. Format historique non confirmé. Les valeurs sont disponibles dans le tableau et chaque point peut être sélectionné au clavier.</desc>
+          <title id={`${id}-title`}>{`${unitLabel(group.pricePer)} — ${group.location.name}`}</title><desc id={`${id}-desc`}>{`${points.length} observations du ${observedDate(first.date)} au ${observedDate(last.date)}. Format historique non confirmé. Les valeurs sont disponibles dans le tableau et chaque point peut être sélectionné au clavier.`}</desc>
           <text x={LEFT} y="17" fill="#55554f" fontSize="14" fontFamily="Arial,sans-serif">{unitLabel(group.pricePer)}</text>
           {[0, 1, 2, 3, 4].map(tick => { const y = TOP + plotHeight - plotHeight * tick / 4; return <g key={tick}><line x1={LEFT} y1={y} x2={WIDTH - RIGHT} y2={y} stroke="#deddd6" strokeWidth="1"/><text x={LEFT - 12} y={y + 5} textAnchor="end" fill="#55554f" fontSize="14" fontFamily="Arial,sans-serif">{new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(maximum * tick / 4 / 100)}</text></g>; })}
           {segments.map((path, index) => <path key={index} d={path} fill="none" stroke="#8d8d85" strokeWidth="1.5" strokeDasharray="4 5" />)}
-          {coords.map(point => <g key={point.id} role="button" tabIndex={0} aria-label={`${observedDate(point.date)}, ${amount(point)}, sélectionner le relevé`} aria-pressed={point.id === selected?.id} onClick={() => selectPoint(point.id)} onKeyDown={event => pointKey(event, point.id)} className={styles.point}><circle cx={point.x} cy={point.y} r="28" fill="transparent" /><circle cx={point.x} cy={point.y} r={point.id === selected?.id ? 7 : 5} fill={point.id === selected?.id ? '#b93e2b' : '#faf9f5'} stroke="#b93e2b" strokeWidth="2.5" /><title>{observedDate(point.date)} · {amount(point)}</title></g>)}
+          {coords.map(point => <g key={point.id} role="button" tabIndex={0} aria-label={`${observedDate(point.date)}, ${amount(point)}, sélectionner le relevé`} aria-pressed={point.id === selected?.id} onClick={() => selectPoint(point.id)} onKeyDown={event => pointKey(event, point.id)} className={styles.point}><circle cx={point.x} cy={point.y} r="28" fill="transparent" /><circle cx={point.x} cy={point.y} r={point.id === selected?.id ? 7 : 5} fill={point.id === selected?.id ? '#b93e2b' : '#faf9f5'} stroke="#b93e2b" strokeWidth="2.5" /><title>{`${observedDate(point.date)} · ${amount(point)}`}</title></g>)}
           <text x={LEFT} y={HEIGHT - 26} fill="#55554f" fontSize="14" fontFamily="Arial,sans-serif">{shortDate(first.date)}</text>{distinctDates > 1 && <text x={WIDTH - RIGHT} y={HEIGHT - 26} textAnchor="end" fill="#55554f" fontSize="14" fontFamily="Arial,sans-serif">{shortDate(last.date)}</text>}<text x={WIDTH - RIGHT} y={HEIGHT - 4} textAnchor="end" fill="#55554f" fontSize="13" fontFamily="Arial,sans-serif">Date du relevé</text>
         </svg>
       </div>
       {selected && <div className={styles.selected} aria-live="polite" aria-atomic="true"><div><span>Relevé sélectionné · {observedDate(selected.date)}</span><strong>{amount(selected)}</strong><p>{selected.location.name}{selected.location.city ? ` · ${selected.location.city}` : ''}{selected.discount ? ' · Promotion signalée, conditions non documentées' : ' · Sans promotion signalée'}</p></div><div className={styles.selectedLinks}><a href={selected.sourceUrl} target="_blank" rel="noopener noreferrer">Voir le relevé ↗</a>{selected.proofUrl && <a href={selected.proofUrl} target="_blank" rel="noopener noreferrer">Preuve associée ↗</a>}</div></div>}
       <div className={styles.actions}><button type="button" onClick={share}>Partager cette vue</button><button type="button" onClick={download}>Exporter la fiche SVG</button></div>
-    </> : group ? <div className={styles.empty}><h3>Pas de relevé dans cette période</h3><button type="button" onClick={() => { setPeriod('1a'); keepContext(groupKey, '1a', null); }}>Afficher un an</button></div> : <p className={styles.note}>La base du prix ou la présence d’une promotion n’est pas précisée. Les montants restent consultables ci-dessous ; ils ne sont pas regroupés dans un graphique.</p>}
+    </> : group ? <div className={styles.empty}><h3>Pas de relevé dans cette période</h3><button type="button" onClick={() => { setPeriod('1a'); keepContext(groupKey, '1a', null); }}>Afficher un an</button></div> : <>
+      {latestObservation && <div className={styles.selected}>
+        <div><span>Dernier relevé reçu · {observedDate(latestObservation.date)}</span><strong>{amount(latestObservation)}</strong><p>{priceBasis(latestObservation.pricePer)}</p><p>{latestObservation.location.name}{latestObservation.location.city ? ` · ${latestObservation.location.city}` : ''}</p><p>{latestObservation.discountKnown === false ? 'Présence d’une promotion non renseignée' : latestObservation.discount ? 'Promotion signalée · conditions non documentées' : 'Sans promotion signalée'}</p></div>
+        <div className={styles.selectedLinks}><a href={latestObservation.sourceUrl} target="_blank" rel="noopener noreferrer">Voir le relevé ↗</a>{latestObservation.proofUrl && <a href={latestObservation.proofUrl} target="_blank" rel="noopener noreferrer">Preuve associée ↗</a>}</div>
+      </div>}
+      <p className={styles.note}>La base du prix ou la présence d’une promotion n’est pas précisée. Ces montants ne sont pas regroupés dans un graphique.</p>
+      <div className={styles.actions}><button type="button" onClick={share}>Partager cette fiche</button></div>
+    </>}
     {sharedUrl && <label className={styles.shareField}><span>Lien de cette vue</span><input aria-label="Lien à copier" readOnly value={sharedUrl} onFocus={event => event.target.select()} /></label>}
     <p className={styles.feedback} role="status">{feedback}</p>
     <p className={styles.note}>Format au jour des relevés non confirmé. Prix passés, disponibilité actuelle non vérifiée.{hasMore ? ' Cette sélection est partielle ; d’autres relevés peuvent être disponibles sur Open Prices.' : ''}</p>

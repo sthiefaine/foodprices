@@ -18,17 +18,20 @@ const observations = [
 ];
 const props = { observations, name: 'Produit de test', code, city: 'montpellier', cityLabel: 'Montpellier', checkedAt: '2026-12-01T10:00:00Z', hasMore: true, since: '2025-12-01' };
 const compiled = await build({
-  absWorkingDir: root, stdin: { contents: `import {createRoot} from 'react-dom/client';import {createElement} from 'react';import {ObservedPriceHistory} from './apps/web/src/components/observed-price-history';createRoot(document.getElementById('root')).render(createElement(ObservedPriceHistory,${JSON.stringify(props)}));`, resolveDir: root, sourcefile: 'history-smoke-entry.tsx' },
+  absWorkingDir: root, stdin: { contents: `import {hydrateRoot} from 'react-dom/client';import {renderToString} from 'react-dom/server';import {createElement} from 'react';import {ObservedPriceHistory} from './apps/web/src/components/observed-price-history';const data=${JSON.stringify(props)};const node=createElement(ObservedPriceHistory,location.search.includes('testCase=unknown')?{...data,observations:data.observations.filter(item=>item.pricePer==='unknown')}:data);const root=document.getElementById('root');root.innerHTML=renderToString(node);hydrateRoot(root,node,{onRecoverableError(error){console.error(error.message);}});`, resolveDir: root, sourcefile: 'history-smoke-entry.tsx' },
   bundle: true, write: false, outfile: 'history-smoke.js', format: 'iife', platform: 'browser', jsx: 'automatic', tsconfig: 'tsconfig.base.json',
   loader: { '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' },
 });
 const errors = [], virtualConsole = new VirtualConsole();
 virtualConsole.on('jsdomError', error => errors.push(error.message));
 virtualConsole.on('error', error => errors.push(String(error)));
-const dom = new JSDOM(`<!doctype html><div id="root"></div><script>${compiled.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`, { url: `https://foodprices.test/explorer/${code}?ville=montpellier`, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole });
+const channels = [];
+const html = `<!doctype html><div id="root"></div><script>${compiled.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`;
+function render(url) { return new JSDOM(html, { url, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole, beforeParse(window) { window.TextEncoder = TextEncoder; window.TextDecoder = TextDecoder; window.ReadableStream = ReadableStream; window.MessageChannel = class extends MessageChannel { constructor() { super(); channels.push(this); } }; } }); }
+const dom = render(`https://foodprices.test/explorer/${code}?ville=montpellier`);
 const { window } = dom, doc = window.document;
 let checks = 0;
-async function until(condition, label) { const start = Date.now(); while (!condition()) { if (Date.now() - start > 4000) throw new Error(`Historique : ${label}`); await new Promise(resolve => setTimeout(resolve, 10)); } checks++; }
+async function until(condition, label) { const start = Date.now(); while (!condition()) { if (Date.now() - start > 4000) throw new Error(`Historique : ${label}; ${JSON.stringify(errors)}`); await new Promise(resolve => setTimeout(resolve, 10)); } checks++; }
 const button = label => [...doc.querySelectorAll('button')].find(item => item.textContent === label);
 const select = () => doc.querySelector('select');
 async function choose(predicate) { const option = [...select().options].find(item => predicate(item.textContent)); assert.ok(option); checks++; select().value = option.value; select().dispatchEvent(new window.Event('change', { bubbles: true })); await until(() => select().value === option.value && new URL(window.location.href).searchParams.get('groupe') === option.value, 'sélection du groupe et conservation URL'); }
@@ -62,6 +65,17 @@ assert.equal(select().options.length, 4); checks++;
 assert.equal(doc.querySelectorAll('tbody tr').length, 10); checks++;
 assert.ok(doc.body.textContent.includes('sélection est partielle')); checks++;
 assert.ok(doc.body.textContent.includes('Format au jour des relevés non confirmé')); checks++;
-assert.deepEqual(errors, []);
 window.close();
-console.log(`${checks} vérifications DOM de l’historique réussies (données de test, aucun réseau).`);
+const raw = render(`https://foodprices.test/explorer/${code}?ville=montpellier&testCase=unknown`);
+const rawDoc = raw.window.document;
+await until(() => [...rawDoc.querySelectorAll('strong')].some(item => item.textContent.includes('0,50') && !item.closest('details')), 'prix à base inconnue visible sans déplier');
+assert.equal(rawDoc.querySelectorAll('select').length, 0); checks++;
+assert.ok([...rawDoc.querySelectorAll('p')].some(item => item.textContent === 'Base du prix non précisée' && !item.closest('details'))); checks++;
+assert.ok(rawDoc.body.textContent.includes('Présence d’une promotion non renseignée')); checks++;
+await new Promise(resolve => setTimeout(resolve, 20));
+[...rawDoc.querySelectorAll('button')].find(item => item.textContent === 'Partager cette fiche').click();
+await until(() => Boolean(rawDoc.querySelector('input[aria-label="Lien à copier"]')), 'partage de la fiche sans graphique');
+assert.deepEqual(errors, []);
+raw.window.close();
+for (const channel of channels) { channel.port1.close(); channel.port2.close(); }
+console.log(`${checks} vérifications DOM et hydratation de l’historique réussies (données de test, aucun réseau).`);
