@@ -10,6 +10,7 @@ import CommoditiesPage from '../../apps/web/src/app/matieres-premieres/page';
 import CommodityPage from '../../apps/web/src/app/matieres-premieres/[id]/page';
 import ChangesPage from '../../apps/web/src/app/changements/page';
 import MethodPage from '../../apps/web/src/app/methode/page';
+import SavedProductsPage from '../../apps/web/src/app/mes-produits/page';
 import '../../apps/web/src/app/globals.css';
 
 function getRoute() {
@@ -28,6 +29,7 @@ async function renderRoute(pathname: string,search: string): Promise<ReactNode> 
   if(pathname.startsWith('/matieres-premieres/'))return CommodityPage({params:Promise.resolve({id:decodeURIComponent(pathname.slice('/matieres-premieres/'.length))}),...props});
   if(pathname==='/changements')return ChangesPage(props);
   if(pathname==='/methode')return MethodPage(props);
+  if(pathname==='/mes-produits')return SavedProductsPage(props);
   if(pathname==='/admin')return <section className="panel"><p className="page-eyebrow">Aperçu autonome</p><h1>Administration disponible dans la version Next.js.</h1><p>Cet aperçu fonctionne sans serveur. Les collectes et les mutations sont désactivées ; les données affichées sont synthétiques.</p><p>Le projet inclut l’administration de démonstration, les API et les fichiers de déploiement Coolify.</p></section>;
   return <section className="panel empty-state"><h1>Cette page nécessite la version serveur.</h1><a className="button button-primary" href="#/">Revenir à l’observatoire</a></section>;
 }

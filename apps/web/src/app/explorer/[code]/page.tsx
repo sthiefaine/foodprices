@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cities } from '@foodprices/data';
 import { ObservedPriceHistory } from '@/components/observed-price-history';
+import { FavoriteButton } from '@/components/saved-products';
 import { getObservedPriceHistory, getPublicProduct } from '@/lib/open-data';
 import { PublicProductImage } from '../product-image';
 import { explorerHref, observedDate } from '../view-utils';
@@ -31,6 +32,7 @@ export default async function PublicProductPage({ params, searchParams }: { para
         {product?.brands && <p className={styles.brand}>{product.brands}</p>}<h1>{name}</h1>
         <p className={styles.currentFormat}>Fiche actuelle : <strong>{product?.quantityLabel || 'format non renseigné'}</strong></p>
         <p className={styles.identityMeta}>Code-barres {code}<span aria-hidden="true"> · </span><a href={offUrl} target="_blank" rel="noopener noreferrer">Open Food Facts ↗</a></p>
+        <FavoriteButton product={{ code, name, brands: product?.brands ?? '', imageUrl: product?.imageUrl ?? null }} />
         {!product && <p className={styles.note} role="status">{productResult.status === 'ok' ? 'Aucune fiche reçue pour ce code-barres.' : productResult.status === 'rate-limited' ? 'Consultation de la fiche momentanément limitée.' : 'La fiche produit ne répond pas pour le moment.'}</p>}
       </div>
     </header>

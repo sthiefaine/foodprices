@@ -8,7 +8,7 @@ import { DemoNotice, Icon } from './ui';
 const navigation = [
   { href: '/explorer', label: 'Recherche' },
   { href: '/changements', label: 'Fiches graphiques' },
-  { href: '/methode', label: 'Sources' },
+  { href: '/mes-produits', label: 'Mes produits' },
 ];
 const zones = [['montpellier', 'Montpellier'], ['paris', 'Paris'], ['lyon', 'Lyon'], ['bordeaux', 'Bordeaux'], ['lille', 'Lille']];
 const cityStorageKey = 'foodprices.preferences.v1';

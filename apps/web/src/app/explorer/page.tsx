@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { cities, type CitySlug } from '@foodprices/data';
 import { Icon } from '@/components/ui';
+import { FavoriteButton } from '@/components/saved-products';
 import { getLocalPrices, searchPublicProducts } from '@/lib/open-data';
 import type { LocalPriceItem, PublicProduct, SearchResult } from '@/lib/open-data-types';
 import { PublicProductImage } from './product-image';
@@ -42,7 +43,7 @@ function ProductCard({ product, city }: { product: PublicProduct; city: CitySlug
         <span className={styles.cardAction}>Ouvrir la fiche<Icon name="chevronRight" size={15} /></span>
       </div>
     </Link>
-    <div className={styles.cardSource}><span>Prix local à vérifier dans la fiche</span><a className={styles.sourceLink} href={product.sourceUrl} target="_blank" rel="noopener noreferrer">Source produit<Icon name="external" size={14} /></a></div>
+    <div className={styles.cardSource}><FavoriteButton compact product={{ code: product.code, name: product.name, brands: product.brands, imageUrl: product.imageUrl }} /><span>Prix local à vérifier dans la fiche</span><a className={styles.sourceLink} href={product.sourceUrl} target="_blank" rel="noopener noreferrer">Source produit<Icon name="external" size={14} /></a></div>
   </article>;
 }
 
@@ -61,7 +62,7 @@ function LocalPriceCard({ item, city }: { item: LocalPriceItem; city: CitySlug }
       </div>
       <div className={styles.priceBlock}><p className={styles.price}>{euro(price.priceMinor)}<span className={styles.priceUnit}>{priceUnit(price.pricePer)}</span></p><p className={styles.priceLabel}>{priceBasis(price.pricePer)}</p><p className={styles.historicalNote}>Format au jour du relevé non confirmé</p><span className={styles.cardAction}>Ouvrir la fiche<Icon name="chevronRight" size={15} /></span></div>
     </Link>
-    <div className={styles.cardSource}><a className={styles.sourceLink} href={price.sourceUrl} target="_blank" rel="noopener noreferrer">Relevé Open Prices<Icon name="external" size={14} /></a></div>
+    <div className={styles.cardSource}><FavoriteButton compact product={{ code: price.productCode, name, brands: product?.brands ?? '', imageUrl: product?.imageUrl ?? null }} /><a className={styles.sourceLink} href={price.sourceUrl} target="_blank" rel="noopener noreferrer">Relevé Open Prices<Icon name="external" size={14} /></a></div>
   </article>;
 }
 

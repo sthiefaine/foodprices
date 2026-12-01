@@ -23,14 +23,22 @@ Lire l’état Git avant de modifier. Préserver le travail de l’utilisateur, 
 - Accueil à trois gros boutons Huile / Avoine / Yaourt, accès direct aux vrais résultats.
 - Historique réel Points / Barres et lecture mobile sans défilement horizontal imposé.
 
+## Livré — Mes produits
+
+- Favoris locaux versionnés, 20 produits maximum sans compte et sans prix figés.
+- Boutons Garder/Gardé hors des liens, liste accessible avec retrait et conservation de la ville.
+- Fonctionnement en mémoire si le stockage est bloqué ou incompatible, JSON illisible signalé, versions futures préservées.
+- Synchronisation entre onglets, relecture avant mutation et focus maintenu après retrait.
+
 ## Prochains cycles prioritaires
 
 Les reprises automatiques du travail sont activées toutes les heures. Un cycle actif doit être terminé ou repris, sans lancer un travail concurrent sur les mêmes fichiers.
 
-1. Favoris locaux sans compte : garder quelques produits, les retrouver rapidement et conserver la ville. Stockage versionné, borné et tolérant aux préférences bloquées.
+1. Export des observations reçues en CSV, accompagné de leur lieu, date, base, promotion, source et limites de couverture. Protéger les textes contre l’interprétation en formules par les tableurs ; ne pas déduire d’unité inconnue.
 2. Comparaison ponctuelle de relevés réels : deux offres avec lieu, date, base, format connu/inconnu et conditions de promotion explicites. Aucune substitution ou garantie d’économie.
-3. Export des observations reçues en CSV, accompagné de leur contexte et des limites de couverture.
-4. Améliorer les noms/photos manquants et les erreurs des sources à partir de preuves disponibles, sans enrichissement imaginé ni multiplication inutile des appels.
-5. Revue d’usage mobile, clavier et réduction des animations sur les nouvelles fonctionnalités ; corriger les défauts concrets avant d’ajouter une option.
+3. Améliorer les noms/photos manquants et les erreurs des sources à partir de preuves disponibles, sans enrichissement imaginé ni multiplication inutile des appels.
+4. Revue d’usage mobile, clavier et réduction des animations sur les nouvelles fonctionnalités ; corriger les défauts concrets avant d’ajouter une option.
 
 Mettre ce fichier à jour après chaque cycle. Quand les priorités sont terminées, rechercher une amélioration observable ou une anomalie réelle ; ne pas créer un commit artificiel pour remplir un cycle. Le suivi continu des drives et l’archive des conditionnements restent des chantiers distincts exigeant de vraies sources et une intégration opérationnelle.
+
+Ne pas changer aveuglément `DATA_MODE=demo` : ce mode protège les anciens parcours synthétiques et les routes OFF/Open Prices y sont déjà actives. La garde globale du layout doit être traitée avant toute migration de mode.

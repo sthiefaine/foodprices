@@ -1,5 +1,12 @@
 # Vérification de foodprices
 
+## Mes produits sans compte — 1er décembre 2026
+
+- Favoris sur les fiches et cartes réelles, maximum vingt identités (code, nom, marque, image OFF validée). Aucun prix, format ou relevé n’est mémorisé.
+- Liste dédiée, ville conservée, actions hors des liens, retrait sans navigation et focus maintenu. Aucun appel simultané aux vingt fiches OFF.
+- Cache SSR stable, lecture après hydratation, stockage JSON versionné borné à 64 KiB, erreurs de stockage gérées en mémoire et versions futures préservées. Liste relue avant toute mutation et événements storage filtrés.
+- Validation locale : 153 tests, 61 contrôles DOM des parcours, 39 de l’historique et 27 de Mes produits avec rendu serveur/hydratation. Couverture des favoris : ajout/retrait, ville, stockage bloqué après ouverture, version future, liste illisible, capacité, synchronisation entre onglets et mutation avant réception d’un événement.
+
 ## Boutons et graphiques de référence — 1er décembre 2026
 
 - Accueil à trois gros boutons ouvrant directement les résultats réels, sans parcours à étapes.
