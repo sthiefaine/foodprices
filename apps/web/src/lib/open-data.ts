@@ -218,7 +218,7 @@ export function createOpenDataClient(options: ReaderOptions = {}) {
     return cached(`search:${q.toLocaleLowerCase('fr')}:${currentPage}`, 15 * MINUTE, async () => {
       const deadline = now() + timeoutMs;
       const url = new URL('/search', SEARCH);
-      url.search = new URLSearchParams({ q, page: String(currentPage), page_size: String(PAGE_SIZE), fields: 'code,product_name,product_name_fr,brands,quantity,images,last_modified_t' }).toString();
+      url.search = new URLSearchParams({ q, page: String(currentPage), page_size: String(PAGE_SIZE), fields: 'code,product_name,product_name_fr,brands,quantity,image_url,images,selected_images,last_modified_t' }).toString();
       const response = await request(url, 'off-search', deadline);
       if (response.status === 'rate-limited') return envelope('openfoodfacts', response.status, [], response);
       const body = response.status === 'ok' ? record(response.body) : {};

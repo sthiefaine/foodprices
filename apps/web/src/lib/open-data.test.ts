@@ -67,6 +67,17 @@ describe('public product provenance and lookup', () => {
     expect(result.items[0]).toMatchObject({ metadataSource: 'openprices', updatedAt: null });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
+
+  it('requests the native search image URL field and preserves the verified URL supplied by the index', async () => {
+    const url = 'https://images.openfoodfacts.org/images/products/101/663/782/6059/front_en.3.400.jpg';
+    const fetchImpl = transport((request) => {
+      expect(request.searchParams.get('fields')?.split(',')).toContain('image_url');
+      return json({ hits: [{ code: '1016637826059', product_name: 'Flocons avoine', image_url: url }], page_count: 1, timed_out: false });
+    });
+    const result = await createOpenDataClient({ fetchImpl, now: () => NOW }).searchPublicProducts('flocons avoine');
+    expect(result.items[0]?.imageUrl).toBe(url);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('observations keep price, place and observed basis together', () => {

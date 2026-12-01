@@ -65,6 +65,6 @@ Le fichier `compose.yaml` reste la configuration de la future pile PostgreSQL/wo
 
 Voir [docs/deployment.md](docs/deployment.md) pour Coolify, les secrets, les rôles SQL, les migrations et les contrôles d’exploitation. Le service `web` est le seul service relié au domaine ; PostgreSQL n’a pas de port hôte. Le worker est dans le profil Compose `collectors` et reste désactivé.
 
-**Validation :** une installation propre depuis npm a été exécutée le 1er décembre 2026. Les 116 tests, les 39 contrôles de navigation simulée, TypeScript, la génération Prisma et le build Next.js ont réussi. L’accueil, une fiche OFF et les relevés locaux ont aussi été vérifiés dans Chrome, à 320 et 390 px sans débordement horizontal. Le build des images Linux, l’intégration PostgreSQL/pg-boss et l’exercice de restauration restent à vérifier.
+**Validation :** une installation propre depuis npm a été exécutée le 1er décembre 2026. Les 117 tests, les 39 contrôles de navigation simulée, TypeScript, la génération Prisma et le build Next.js ont réussi. L’accueil, une fiche OFF et les relevés locaux ont aussi été vérifiés dans Chrome, à 320 et 390 px sans débordement horizontal. Le build des images Linux, l’intégration PostgreSQL/pg-boss et l’exercice de restauration restent à vérifier.
 
 Le fichier `pnpm-lock.yaml` issu de cette installation est conservé dans le dépôt. Docker et la CI utilisent `pnpm install --frozen-lockfile`. Les digests des images retenues pour la production restent à verrouiller.
